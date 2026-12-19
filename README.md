@@ -49,11 +49,11 @@ combine them.
 ## Seven-capability composition
 
 The canonical agent composes all seven intended first-party capabilities. The installed
-`@agent-tool-platform/capability-registry@0.4.0` is authoritative:
+`@agent-tool-platform/capability-registry@0.5.0` (Registry schema `1.2.0`) is authoritative:
 
 | Capability | Registry version/status | Artifact | Preferred profile and binding | Build/readiness result |
 | --- | --- | --- | --- | --- |
-| AST Summarizer | `0.1.1` / `released` | published npm package | `local-package` / `local-stdio` | compatible; local materialization evidence required |
+| AST Summarizer | `0.1.1` / `released` | published npm package with a locked `localExecution` contract | `local-package` / `local-stdio` | compatible; verified local realization required |
 | Git Optimizer | `0.1.0` / `declared` | declared npm package | `local-package` / `local-stdio` | compatible; setup required |
 | Data Cruncher | `0.0.0-development` / `development` | declared npm package | `local-package` / `local-stdio` | compatible; setup required |
 | Doc RAG | `0.0.0-development` / `development` | declared npm package | `local-filesystem-package` / `local-stdio` | compatible; setup required |
@@ -78,7 +78,7 @@ Azure explicitly selects `hosted-read-only`; the default agent does not select
 
 ### Azure authenticated HTTP
 
-Platform 0.4.0 Registry schema 1.1.0 declares the Azure binding's generic HTTP client mapping from
+Platform 0.5.0 Registry schema 1.2.0 declares the Azure binding's generic HTTP client mapping from
 the named `connector-api-key` configuration to the `x-api-key` request header. Agent Kit resolves
 that contract and generates:
 
@@ -106,7 +106,7 @@ Human-edited source:
 [`agent.yaml`](./agent.yaml) is the only Agent Kit definition. Routing, workflows, and evaluations
 are agent-owned policy/evaluation source, not competing definitions or executable orchestration.
 
-Agent Kit 0.4.0 does **not** compile or enforce [`routing/workflows.yaml`](./routing/workflows.yaml)
+Agent Kit 0.5.0 does **not** compile or enforce [`routing/workflows.yaml`](./routing/workflows.yaml)
 or [`workflows/`](./workflows/). They exist for human review, future Builder/routing work,
 evaluations, and later M7 analysis. This repository does not add a routing engine.
 
@@ -153,8 +153,9 @@ quality; and require five alternating pairs before making validated quantitative
 
 Run Agent Kit through the repository build script to generate:
 
-- [`agent.lock`](./agent.lock) — exact releases, profiles, bindings, artifacts, source revisions,
-  requirements, Registry-entry digests, and adapter version;
+- [`agent.lock`](./agent.lock) — lock schema 3: exact releases, profiles, bindings, artifacts
+  (including AST Summarizer's `localExecution` contract), source revisions, requirements,
+  Registry schema and Registry-entry digests, and adapter version;
 - [`.github/agents/developer-optimization.agent.md`](./.github/agents/developer-optimization.agent.md)
   — generated VS Code agent; and
 - [`.vscode/mcp.json`](./.vscode/mcp.json) — generated VS Code MCP configuration.
@@ -174,6 +175,8 @@ Node.js 24 is the CI target.
 
 ```powershell
 npm ci
+npm audit --omit=dev --audit-level=high
+npm audit signatures
 npm test
 npm run agent:check
 npm run agent:build
@@ -185,13 +188,22 @@ git diff --check
 artifacts cannot be repaired before validation. Repeated builds from identical source and lockfile
 must be byte-identical.
 
+## Dependency security gate
+
+CI runs `npm audit --omit=dev --audit-level=high` immediately after `npm ci` and fails on any
+production advisory of high or critical severity. The gate has no suppressions, allowlists, or
+exceptions: remediate by upgrading to fixed published releases rather than ignoring advisories.
+The expected state is zero production vulnerabilities at every severity. CI also runs
+`npm audit signatures` to verify registry signatures and provenance attestations for the installed
+tree.
+
 ## Platform dependency boundary
 
 This independent consumer pins:
 
-- `@agent-tool-platform/agent-kit@0.4.0`;
-- `@agent-tool-platform/capability-registry@0.4.0`; and
-- transitive `@agent-tool-platform/runtime@0.4.0`.
+- `@agent-tool-platform/agent-kit@0.5.0`;
+- `@agent-tool-platform/capability-registry@0.5.0`; and
+- transitive `@agent-tool-platform/runtime@0.5.0`.
 
 All resolve from this repository's own [`node_modules/`](./node_modules/) after `npm ci`. Platform
 dependencies must never use `workspace:`, `file:`, or `link:` protocols or require a sibling
@@ -209,27 +221,39 @@ npm run agent:build
 
 Agent Kit and the Registry remain authoritative for schema validation, capability resolution,
 compatibility, lock/readiness semantics, and host adapter generation. This repository copies none
-of their implementation or any capability implementation.
+of their implementation or any capability implementation. Agent Kit 0.5.0 accepts only lock
+schema 3, so after an upgrade regenerate [`agent.lock`](./agent.lock) with `npm run agent:build`
+rather than transforming it by hand.
 
 ## Readiness, Prepare, and M7 boundaries
 
-Among the selected local capabilities, only AST Summarizer has a published artifact in Registry
-0.4.0. A published artifact still requires explicit evidence that it has been materialized in the
-target environment. Other selected local artifacts are declared but unpublished, so the generated
-MCP configuration uses Agent Kit's offline launch form. Without environment evidence every local
-binding remains `local-setup-required`; composition metadata is not proof that a capability is
-runnable.
+Among the selected local capabilities, only AST Summarizer has a published, materializable artifact
+in Registry 0.5.0. Its locked `localExecution` contract (package bin, tarball integrity, and
+forbidden lifecycle scripts) describes how a preparation driver may realize it; it is not proof
+that the package exists in any environment. Agent Kit 0.5.0 ignores snapshot claims for such an
+artifact: it becomes ready only from a driver-verified artifact realization that host integration
+then consumes. This repository implements neither. The generated MCP configuration still launches
+it through the portable `npx` package form, which is Build-time intent rather than readiness.
+
+Other selected local artifacts are declared but unpublished, so the generated MCP configuration uses
+Agent Kit's offline launch form and the released npm preparation driver reports them as
+`artifact-not-materializable`. Without environment evidence every local binding remains
+`local-setup-required`; composition metadata is not proof that a capability is runnable.
 
 Azure is host-compatible but unprepared: its endpoint, `connector-api-key`, remote connection,
 provider registrations, and Azure Resource Manager access are not configured here. Its released
-OCI artifact does not make those environment requirements ready.
+OCI artifact does not make those environment requirements ready, and unavailable provider evidence
+makes the whole instance `UNAVAILABLE`.
 
-Platform 0.4.0 now exposes `createPreparationPlan()`, `prepareAgent()`, and Prepared Agent Instance
-APIs. Focused tests prove that this canonical seven-capability Build can flow through those APIs
-using explicit synthetic readiness evidence. This repository remains a composition rather than a
-Prepare implementation: it does not install capabilities, launch servers, configure roots, make
-live Azure calls, provision Azure, configure credentials, deploy providers, or persist
-operator-specific Agent Instance state.
+Platform 0.5.0 exposes `createPreparationPlan()`, `prepareAgent()`, Prepared Agent Instance APIs,
+and the released npm local-artifact preparation driver. Focused tests drive this canonical
+seven-capability Build through those APIs with synthetic, offline evidence and prove that it
+cannot report full-agent readiness: unpublished artifacts, an unrealized AST Summarizer artifact,
+missing host realization evidence, and unavailable providers each keep it from becoming `READY`.
+This repository remains a composition rather than a Prepare implementation: it does not install
+capabilities, materialize or export workspaces, launch servers, configure roots, make live Azure
+calls, provision Azure, configure credentials, deploy providers, or persist operator-specific
+Agent Instance state.
 
 The repository also does not collect telemetry, calculate token savings, claim equivalent context
 windows, implement Agent Management, or publish benchmark results. It provides clean policy,

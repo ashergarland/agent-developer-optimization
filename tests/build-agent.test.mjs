@@ -330,8 +330,8 @@ test('Platform dependencies use exact registry versions and no local protocols',
   );
 
   assert.deepEqual(platformDependencies, [
-    ['@agent-tool-platform/agent-kit', '0.4.0'],
-    ['@agent-tool-platform/capability-registry', '0.4.0'],
+    ['@agent-tool-platform/agent-kit', '0.5.0'],
+    ['@agent-tool-platform/capability-registry', '0.5.0'],
   ]);
   assert.equal(manifest.dependencies['@agent-tool-platform/runtime'], undefined);
   for (const [, version] of platformDependencies) {
@@ -346,13 +346,27 @@ test('package-lock pins exact public Platform packages and Agent Kit dependencie
   const registry = packages['node_modules/@agent-tool-platform/capability-registry'];
   const runtime = packages['node_modules/@agent-tool-platform/runtime'];
 
-  assert.equal(packages[''].dependencies['@agent-tool-platform/agent-kit'], '0.4.0');
-  assert.equal(packages[''].dependencies['@agent-tool-platform/capability-registry'], '0.4.0');
-  assert.equal(agentKit.version, '0.4.0');
-  assert.equal(agentKit.dependencies['@agent-tool-platform/runtime'], '0.4.0');
-  assert.equal(agentKit.dependencies['@agent-tool-platform/capability-registry'], '0.4.0');
-  assert.equal(registry.version, '0.4.0');
-  assert.equal(runtime.version, '0.4.0');
+  assert.equal(packages[''].dependencies['@agent-tool-platform/agent-kit'], '0.5.0');
+  assert.equal(packages[''].dependencies['@agent-tool-platform/capability-registry'], '0.5.0');
+  assert.equal(agentKit.version, '0.5.0');
+  assert.equal(agentKit.dependencies['@agent-tool-platform/runtime'], '0.5.0');
+  assert.equal(agentKit.dependencies['@agent-tool-platform/capability-registry'], '0.5.0');
+  assert.equal(registry.version, '0.5.0');
+  assert.equal(runtime.version, '0.5.0');
+
+  // Published v0.5.0 tarball integrity; provenance binds these to Platform commit dbbce01.
+  assert.equal(
+    agentKit.integrity,
+    'sha512-rm+jT0J7d5QjNfn+AXrBvKEaMTTqsyg2e3bfhJNTeLVmN9CSDWxcepvuIE5+C3Qbx5oFPj2uZaaO0lyuioWtSA==',
+  );
+  assert.equal(
+    registry.integrity,
+    'sha512-q9EaIIXvWgN2s4sPH/D14N2owFWqymACOv7l9y9LsShd1LKHB4SQwVV4qjTv9K48AbtBst/6jCLSOlsbTaM1Cg==',
+  );
+  assert.equal(
+    runtime.integrity,
+    'sha512-fV2SmItq28CeNa5P9LQFZswcQvJI98ElJDeJoY21Xl5ycyN1jQLG2cajgskJTZ9QGVME2FoKpxTqc0RmUXDndQ==',
+  );
 
   for (const [packagePath, metadata] of Object.entries(packages)) {
     if (packagePath.includes('node_modules/@agent-tool-platform/')) {

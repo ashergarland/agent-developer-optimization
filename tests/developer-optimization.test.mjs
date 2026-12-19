@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { access, readFile, readdir } from 'node:fs/promises';
+import { access, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -8,8 +9,10 @@ import {
   AGENT_LOCK_SCHEMA_VERSION,
   VSCODE_ADAPTER_SCHEMA_VERSION,
   buildVsCodeAgent,
+  createNpmLocalArtifactPreparationDriver,
   createPreparationPlan,
   createReadinessPlan,
+  isMaterializableResolvedNpmArtifact,
   prepareAgent,
   resolveAgentDefinition,
   serializePreparedAgentInstance,
@@ -114,6 +117,32 @@ const adapterMcp = (build) => {
   return JSON.parse(file.content);
 };
 
+const astSummarizerLocalExecution = {
+  schemaVersion: 1,
+  kind: 'node-package-bin',
+  bin: 'agent-tool-ast-summarizer',
+  integrity:
+    'sha512-KLP86c/Ylp+oqCTVHuZdHwql2GX4Xfai59UEXUjWrFpzq/l1vMlMPWz44jFgXNaavAmiVl07y73oplVwnKXRxw==',
+  lifecycleScripts: 'forbidden',
+};
+const syntheticEnvironmentId = 'synthetic-h7-compatibility';
+const syntheticClock = { now: () => new Date('2026-01-01T00:00:00.000Z') };
+const generatedPaths = [
+  'agent.lock',
+  '.github/agents/developer-optimization.agent.md',
+  '.vscode/mcp.json',
+];
+const readGeneratedOutputs = () =>
+  Promise.all(
+    generatedPaths.map((relativePath) =>
+      readFile(path.join(repositoryRoot, ...relativePath.split('/')), 'utf8'),
+    ),
+  );
+const isLocalArtifactAction = (action) =>
+  action.kind === 'verify-local-artifact' || action.kind === 'make-local-artifact-available';
+const canonicalBuild = async () =>
+  buildVsCodeAgent(await loadAgentDefinition(repositoryRoot), { registry });
+
 const expectedRegistry = {
   'ast-summarizer': {
     version: '0.1.1',
@@ -209,9 +238,9 @@ test('canonical identity and top-level instructions describe the real agent', as
   assert.doesNotMatch(definition.instructions, /Use the available read-only repository capabilities/u);
 });
 
-test('Registry 0.4.0 exposes schema 1.1.0 and every intended capability', () => {
-  assert.equal(capabilityRegistrySchemaVersion, '1.1.0');
-  assert.equal(registryDocument.schemaVersion, '1.1.0');
+test('Registry 0.5.0 exposes schema 1.2.0 and every intended capability', () => {
+  assert.equal(capabilityRegistrySchemaVersion, '1.2.0');
+  assert.equal(registryDocument.schemaVersion, '1.2.0');
   assert.deepEqual(
     registry.listCapabilities().map((capability) => capability.id),
     intendedCapabilityIds,
@@ -255,6 +284,17 @@ test('Registry 0.4.0 exposes schema 1.1.0 and every intended capability', () => 
       assert.ok(profile.readiness.signals.length > 0);
     }
   }
+
+  assert.deepEqual(
+    intendedCapabilityIds.filter((id) =>
+      registry.getCapability(id)?.artifacts.some((artifact) => artifact.localExecution),
+    ),
+    ['ast-summarizer'],
+  );
+  assert.deepEqual(
+    registry.getCapability('ast-summarizer')?.artifacts[0].localExecution,
+    astSummarizerLocalExecution,
+  );
 
   const azure = registry.getCapability('azure');
   assert.ok(azure);
@@ -504,26 +544,32 @@ test('Stage D composes Azure through the authenticated read-only HTTP binding', 
   });
 });
 
-test('canonical seven-capability build uses lock and VS Code adapter schema 2', async () => {
-  const definition = await loadAgentDefinition(repositoryRoot);
-  const build = await buildVsCodeAgent(definition, { registry });
-  const generatedLock = JSON.parse(
-    await readFile(path.join(repositoryRoot, 'agent.lock'), 'utf8'),
-  );
+test('canonical seven-capability build uses lock schema 3 and VS Code adapter schema 2', async () => {
+  const build = await canonicalBuild();
+  const lockText = await readFile(path.join(repositoryRoot, 'agent.lock'), 'utf8');
+  const generatedLock = JSON.parse(lockText);
   const generatedMcp = JSON.parse(
     await readFile(path.join(repositoryRoot, '.vscode', 'mcp.json'), 'utf8'),
   );
 
-  assert.equal(AGENT_LOCK_SCHEMA_VERSION, 2);
+  assert.equal(AGENT_LOCK_SCHEMA_VERSION, 3);
   assert.equal(VSCODE_ADAPTER_SCHEMA_VERSION, 2);
-  assert.equal(build.lock.schemaVersion, 2);
+  assert.equal(build.lock.schemaVersion, 3);
   assert.equal(build.adapter.schemaVersion, 2);
-  assert.equal(generatedLock.schemaVersion, 2);
+  assert.equal(lockText, build.lockText);
+  assert.equal(generatedLock.schemaVersion, 3);
+  assert.equal(generatedLock.build.registrySchemaVersion, '1.2.0');
   assert.equal(build.capabilities.length, 7);
   assert.ok(
     build.capabilities.every(
       (capability) => capability.compatibility.state === 'compatible',
     ),
+  );
+  assert.deepEqual(
+    generatedLock.capabilities
+      .filter((capability) => isMaterializableResolvedNpmArtifact(capability.artifact))
+      .map((capability) => [capability.id, capability.artifact.localExecution]),
+    [['ast-summarizer', astSummarizerLocalExecution]],
   );
   assert.deepEqual(generatedMcp, adapterMcp(build));
   assert.equal(Object.keys(generatedMcp.servers).length, 7);
@@ -534,10 +580,9 @@ test('canonical seven-capability build uses lock and VS Code adapter schema 2', 
 });
 
 test('canonical build produces a truthful deterministic H7 preparation plan', async () => {
-  const definition = await loadAgentDefinition(repositoryRoot);
-  const build = await buildVsCodeAgent(definition, { registry });
+  const build = await canonicalBuild();
   const options = {
-    environmentId: 'synthetic-h7-compatibility',
+    environmentId: syntheticEnvironmentId,
     readinessSnapshot: { schemaVersion: 1 },
   };
   const plan = createPreparationPlan(build, options);
@@ -545,14 +590,17 @@ test('canonical build produces a truthful deterministic H7 preparation plan', as
   assert.deepEqual(plan, createPreparationPlan(build, options));
   assert.equal(plan.schemaVersion, 1);
   assert.equal(plan.kind, 'agent-preparation-plan');
-  assert.equal(plan.instance.environmentId, 'synthetic-h7-compatibility');
+  assert.equal(plan.instance.environmentId, syntheticEnvironmentId);
   assert.deepEqual(plan.agentDefinition, build.instanceIdentity.agentDefinition);
   assert.deepEqual(plan.build, build.instanceIdentity.build);
   assert.deepEqual(
     plan.actions
       .filter((action) => action.kind === 'make-local-artifact-available')
-      .map((action) => action.binding.capabilityId),
-    stageCCapabilityIds,
+      .map((action) => [
+        action.binding.capabilityId,
+        isMaterializableResolvedNpmArtifact(action.artifact),
+      ]),
+    stageCCapabilityIds.map((id) => [id, id === 'ast-summarizer']),
   );
   assert.deepEqual(
     plan.actions
@@ -575,16 +623,15 @@ test('canonical build produces a truthful deterministic H7 preparation plan', as
     ['.github/agents/developer-optimization.agent.md', '.vscode/mcp.json'],
   );
 
-  const prepared = await prepareAgent(build, {
-    ...options,
-    clock: { now: () => new Date('2026-01-01T00:00:00.000Z') },
-  });
+  const prepared = await prepareAgent(build, { ...options, clock: syntheticClock });
   assert.equal(prepared.runnable, false);
   assert.equal(prepared.instance.state, 'NEEDS_SETUP');
   assert.equal(prepared.setupRequirements.length, plan.actions.length);
   assert.ok(
     prepared.actionResults.every((result) => result.status === 'setup-required'),
   );
+  assert.deepEqual(prepared.artifactRealizations, []);
+  assert.equal(prepared.hostIntegration.status, 'setup-required');
   assert.deepEqual(
     prepared.instance.bindings.map(({ capabilityId, readiness }) => ({
       capabilityId,
@@ -602,14 +649,14 @@ test('canonical build produces a truthful deterministic H7 preparation plan', as
   );
 });
 
-test('prepareAgent accepts synthetic evidence without live work or persistent state', async () => {
-  const definition = await loadAgentDefinition(repositoryRoot);
-  const build = await buildVsCodeAgent(definition, { registry });
+test('snapshot claims cannot replace verified AST Summarizer realization evidence', async () => {
+  const build = await canonicalBuild();
   const azureBinding = build.instanceIdentity.bindings.find(
     (binding) => binding.capabilityId === 'azure',
   );
   assert.ok(azureBinding);
 
+  // Hypothetical environment claims for every requirement, including coarse host evidence.
   const readinessSnapshot = {
     schemaVersion: 1,
     availableLocalBindings: build.instanceIdentity.bindings
@@ -628,7 +675,7 @@ test('prepareAgent accepts synthetic evidence without live work or persistent st
     ],
   };
   const options = {
-    environmentId: 'synthetic-h7-compatibility',
+    environmentId: syntheticEnvironmentId,
     readinessSnapshot,
     hostIntegration: 'available',
   };
@@ -638,52 +685,130 @@ test('prepareAgent accepts synthetic evidence without live work or persistent st
       .filter((action) => action.binding?.mode === 'local')
       .every((action) => action.kind === 'verify-local-artifact'),
   );
-  const generatedPaths = [
-    'agent.lock',
-    '.github/agents/developer-optimization.agent.md',
-    '.vscode/mcp.json',
-  ];
-  const before = await Promise.all(
-    generatedPaths.map((relativePath) =>
-      readFile(path.join(repositoryRoot, ...relativePath.split('/')), 'utf8'),
-    ),
-  );
-  let driverCalls = 0;
+  const before = await readGeneratedOutputs();
+  const driverRequests = [];
 
   const prepared = await prepareAgent(build, {
     ...options,
     driver: {
-      async execute() {
-        driverCalls += 1;
-        throw new Error('Synthetic readiness evidence should avoid live preparation.');
+      async execute(request) {
+        driverRequests.push([request.action.kind, request.action.binding?.capabilityId]);
+        return { status: 'setup-required', reason: 'synthetic-no-live-preparation' };
       },
     },
-    clock: { now: () => new Date('2026-01-01T00:00:00.000Z') },
+    clock: syntheticClock,
   });
 
   assert.deepEqual(prepared.plan, plan);
-  assert.equal(driverCalls, 0);
-  assert.equal(prepared.runnable, true);
+  assert.deepEqual(driverRequests, [['verify-local-artifact', 'ast-summarizer']]);
+  assert.equal(prepared.runnable, false);
   assert.equal(prepared.disposition, 'created');
-  assert.equal(prepared.instance.environmentId, options.environmentId);
+  assert.equal(prepared.instance.environmentId, syntheticEnvironmentId);
   assert.equal(prepared.instance.preparedAt, '2026-01-01T00:00:00.000Z');
-  assert.equal(prepared.instance.state, 'READY');
-  assert.equal(prepared.instance.bindings.length, 7);
-  assert.ok(prepared.instance.bindings.every((binding) => binding.state === 'READY'));
-  assert.ok(prepared.actionResults.every((result) => result.status === 'already-ready'));
-  assert.deepEqual(prepared.setupRequirements, []);
+  assert.equal(prepared.instance.state, 'NEEDS_SETUP');
+  assert.deepEqual(prepared.artifactRealizations, []);
   assert.deepEqual(
-    await Promise.all(
-      generatedPaths.map((relativePath) =>
-        readFile(path.join(repositoryRoot, ...relativePath.split('/')), 'utf8'),
-      ),
-    ),
-    before,
+    prepared.setupRequirements.map(({ action, status }) => [
+      action.kind,
+      action.binding?.capabilityId,
+      status,
+    ]),
+    [['verify-local-artifact', 'ast-summarizer', 'setup-required']],
   );
+  assert.deepEqual(
+    prepared.instance.bindings
+      .filter((binding) => binding.capabilityId === 'ast-summarizer')
+      .map(({ state, readiness }) => ({ state, readiness })),
+    [{ state: 'NEEDS_SETUP', readiness: 'local-setup-required' }],
+  );
+  assert.deepEqual(await readGeneratedOutputs(), before);
 
   const serializedInstance = serializePreparedAgentInstance(prepared.instance);
   assert.doesNotMatch(serializedInstance, /connector-api-key|x-api-key|azure-endpoint/u);
   assert.doesNotMatch(serializedInstance, /(?:[A-Za-z]:\\Users\\|\/Users\/|\/home\/)/u);
+});
+
+test('released npm artifact driver keeps unpublished and unmaterialized artifacts blocked', async (context) => {
+  const build = await canonicalBuild();
+  const astBinding = build.instanceIdentity.bindings.find(
+    (binding) => binding.capabilityId === 'ast-summarizer',
+  );
+  assert.ok(astBinding);
+  const root = await mkdtemp(path.join(tmpdir(), 'developer-optimization-artifacts-'));
+  context.after(async () => rm(root, { recursive: true, force: true }));
+  const localArtifacts = createNpmLocalArtifactPreparationDriver({ root });
+  const localResults = [];
+
+  // Claiming only AST Summarizer selects in-place verification, so nothing is downloaded.
+  const prepared = await prepareAgent(build, {
+    environmentId: syntheticEnvironmentId,
+    readinessSnapshot: { schemaVersion: 1, availableLocalBindings: [astBinding.key] },
+    driver: {
+      async execute(request) {
+        if (!isLocalArtifactAction(request.action)) {
+          return { status: 'setup-required' };
+        }
+        const result = await localArtifacts.execute(request);
+        localResults.push([
+          request.action.binding.capabilityId,
+          request.action.kind,
+          result.status,
+          result.reason,
+        ]);
+        return result;
+      },
+    },
+    clock: syntheticClock,
+  });
+
+  assert.deepEqual(localResults, [
+    ...stageCCapabilityIds
+      .filter((id) => id !== 'ast-summarizer')
+      .map((id) => [
+        id,
+        'make-local-artifact-available',
+        'setup-required',
+        'artifact-not-materializable',
+      ]),
+    ['ast-summarizer', 'verify-local-artifact', 'setup-required', 'artifact-not-materialized'],
+  ]);
+  assert.deepEqual(await readdir(root), []);
+  assert.deepEqual(prepared.artifactRealizations, []);
+  assert.equal(prepared.runnable, false);
+  assert.equal(prepared.instance.state, 'NEEDS_SETUP');
+  assert.ok(prepared.instance.bindings.every((binding) => binding.state === 'NEEDS_SETUP'));
+});
+
+test('unavailable Azure provider evidence makes the canonical instance unavailable', async () => {
+  const build = await canonicalBuild();
+
+  const prepared = await prepareAgent(build, {
+    environmentId: syntheticEnvironmentId,
+    readinessSnapshot: { schemaVersion: 1 },
+    driver: {
+      async execute(request) {
+        return request.action.kind === 'verify-provider-prerequisite' &&
+          request.action.prerequisiteId === 'azure-resource-manager'
+          ? { status: 'unavailable', reason: 'provider-unavailable' }
+          : { status: 'setup-required' };
+      },
+    },
+    clock: syntheticClock,
+  });
+
+  assert.equal(prepared.runnable, false);
+  assert.equal(prepared.instance.state, 'UNAVAILABLE');
+  assert.deepEqual(
+    prepared.instance.bindings.map(({ capabilityId, state }) => [capabilityId, state]),
+    intendedCapabilityIds.map((id) => [id, id === 'azure' ? 'UNAVAILABLE' : 'NEEDS_SETUP']),
+  );
+  assert.deepEqual(
+    prepared.setupRequirements
+      .filter(({ status }) => status === 'unavailable')
+      .map(({ action, reason }) => [action.binding?.capabilityId, action.prerequisiteId, reason]),
+    [['azure', 'azure-resource-manager', 'provider-unavailable']],
+  );
+  assert.deepEqual(prepared.artifactRealizations, []);
 });
 
 test('safe profile policy prefers local Vision and read-only Azure', async () => {
@@ -733,7 +858,7 @@ test('routing policy is complete source and explicitly not runtime-enforced', as
 
   assert.equal(routing.agentId, 'developer-optimization');
   assert.equal(routing.runtimeEnforced, false);
-  assert.match(routing.boundary, /Agent Kit 0\.4\.0 does not compile or enforce/u);
+  assert.match(routing.boundary, /Agent Kit 0\.5\.0 does not compile or enforce/u);
   assert.deepEqual(
     routing.routes.map((route) => route.id),
     [
@@ -908,9 +1033,9 @@ test('tracked product source contains no private or credential-shaped state', as
 
 test('Platform packages resolve at exact versions from this repository node_modules', async () => {
   const packages = [
-    ['@agent-tool-platform/agent-kit', 'agent-kit', '0.4.0'],
-    ['@agent-tool-platform/capability-registry', 'capability-registry', '0.4.0'],
-    ['@agent-tool-platform/runtime', 'runtime', '0.4.0'],
+    ['@agent-tool-platform/agent-kit', 'agent-kit', '0.5.0'],
+    ['@agent-tool-platform/capability-registry', 'capability-registry', '0.5.0'],
+    ['@agent-tool-platform/runtime', 'runtime', '0.5.0'],
   ];
 
   for (const [packageName, directoryName, expectedVersion] of packages) {
@@ -929,12 +1054,20 @@ test('Platform packages resolve at exact versions from this repository node_modu
   }
 });
 
-test('CI retains Node 24 and checks stale outputs before rebuilding', async () => {
+test('CI retains Node 24, gates production dependencies, and checks stale outputs', async () => {
   const workflow = await readFile(
     path.join(repositoryRoot, '.github', 'workflows', 'ci.yml'),
     'utf8',
   );
   assert.match(workflow, /node-version:\s*24/u);
+  const securityGate = 'npm audit --omit=dev --audit-level=high';
+  assert.ok(workflow.includes(securityGate), 'CI must gate production dependency advisories');
+  assert.ok(
+    workflow.indexOf('npm ci') < workflow.indexOf(securityGate) &&
+      workflow.indexOf(securityGate) < workflow.indexOf('npm test'),
+    'the security gate must run after installation and before tests',
+  );
+  assert.doesNotMatch(workflow, /continue-on-error|\|\|\s*true|audit-level=critical/u);
   assert.ok(
     workflow.indexOf('npm run agent:check') < workflow.indexOf('npm run agent:build'),
     'agent:check must run before agent:build',
