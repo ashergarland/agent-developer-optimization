@@ -1,0 +1,4 @@
+# Fixture bytes are hashed and the pull request patch is applied exactly.
+* text eol=lf
+# Patch context lines and the format-patch trailer intentionally end with a space.
+*.diff -whitespace

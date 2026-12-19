@@ -1,0 +1,72 @@
+From 6bf98d03f1530b44c778f7ad1a164837d86f1842 Mon Sep 17 00:00:00 2001
+From: Sam Rivera <sam.rivera@example.invalid>
+Date: Tue, 15 Sep 2026 10:42:17 -0700
+Subject: [PATCH] Standardize checkout runtime configuration
+
+diff --git a/src/config.ts b/src/config.ts
+index 21fd744..5493af1 100644
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -1,8 +1,19 @@
+ export interface RuntimeConfig {
+   port: number;
+-  healthPath: '/health';
++  healthPath: '/healthz';
+ }
+ 
+-export function loadConfig(environment: NodeJS.ProcessEnv = process.env): RuntimeConfig {
+-  return { port: Number(environment.APP_PORT ?? '8080'), healthPath: '/health' };
++function parsePort(rawPort: string): number {
++  const port = Number.parseInt(rawPort, 10);
++  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
++    throw new Error(`Invalid runtime port: ${rawPort}`);
++  }
++  return port;
++}
++
++export function loadConfig(environment: NodeJS.ProcessEnv = process.env): RuntimeConfig {
++  return {
++    port: parsePort(environment.PORT ?? '3000'),
++    healthPath: '/healthz',
++  };
+ }
+diff --git a/src/server.ts b/src/server.ts
+index 67a77bb..4b0dc34 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -3,7 +3,7 @@ import { loadConfig } from './config.js';
+ const config = loadConfig();
+ 
+ const server = createServer((request, response) => {
+-  if (request.url === '/health') {
++  if (request.url === config.healthPath) {
+     response.writeHead(200, { 'content-type': 'application/json' });
+     response.end(JSON.stringify({ status: 'ok' }));
+     return;
+diff --git a/test/server.test.ts b/test/server.test.ts
+index bbe195a..235291d 100644
+--- a/test/server.test.ts
++++ b/test/server.test.ts
+@@ -2,10 +2,17 @@ import { describe, expect, it } from 'vitest';
+ import { loadConfig } from '../src/config.js';
+ 
+ describe('runtime configuration', () => {
+-  it('uses the deployment port', () => {
+-    expect(loadConfig({ APP_PORT: '8080' })).toEqual({
++  it('uses the platform-standard port variable', () => {
++    expect(loadConfig({ PORT: '8080' })).toEqual({
+       port: 8080,
+-      healthPath: '/health',
++      healthPath: '/healthz',
++    });
++  });
++
++  it('uses the local development port by default', () => {
++    expect(loadConfig({})).toEqual({
++      port: 3000,
++      healthPath: '/healthz',
+     });
+   });
+ });
+-- 
+2.51.0

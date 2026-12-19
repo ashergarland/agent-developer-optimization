@@ -1,0 +1,531 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/agent-developer-optimization/pr-1842-checkout-api-deployment/run-record.schema.json",
+  "title": "Checkout API deployment diagnosis run record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "benchmark",
+    "host",
+    "agent",
+    "model",
+    "timing",
+    "usage",
+    "capabilityInvocations",
+    "outcome",
+    "reliability",
+    "rubric"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "benchmark": {
+            "properties": {
+              "mode": {
+                "const": "baseline"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "agent": {
+            "type": "null"
+          },
+          "capabilityInvocations": {
+            "maxItems": 0
+          },
+          "usage": {
+            "properties": {
+              "capabilityCalls": {
+                "const": 0
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "agent": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "benchmark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "fixtureVersion",
+        "fixtureRevision",
+        "level",
+        "workspaceDigest",
+        "mode",
+        "pairId",
+        "repetition",
+        "runId",
+        "sessionId"
+      ],
+      "properties": {
+        "id": {
+          "const": "pr-1842-checkout-api-deployment"
+        },
+        "fixtureVersion": {
+          "type": "string"
+        },
+        "fixtureRevision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "level": {
+          "enum": ["L1", "L2", "L3"]
+        },
+        "workspaceDigest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "mode": {
+          "enum": ["baseline", "optimized"]
+        },
+        "pairId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repetition": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "agent": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["definitionId", "definitionVersion", "buildId", "instanceId", "readiness"],
+      "properties": {
+        "definitionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "definitionVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "buildId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "instanceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "readiness": {
+          "enum": ["READY", "DEGRADED", "NEEDS_SETUP", "UNAVAILABLE"]
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "id", "version", "settings", "cachePolicy"],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "settings": {
+          "type": "object"
+        },
+        "cachePolicy": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "timing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startedAt", "endedAt", "durationMs", "prepareDurationMs"],
+      "properties": {
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "endedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "prepareDurationMs": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        }
+      }
+    },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modelInputTokens",
+        "modelOutputTokens",
+        "cacheReadTokens",
+        "cacheWriteTokens",
+        "toolCalls",
+        "capabilityCalls",
+        "rawMaterialBytesConsidered",
+        "rawMaterialTokensConsidered",
+        "rawMaterialTokenizer",
+        "estimatedContextTokensAvoided",
+        "contextAvoidanceEstimator"
+      ],
+      "properties": {
+        "modelInputTokens": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "modelOutputTokens": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "cacheReadTokens": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "cacheWriteTokens": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "toolCalls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "capabilityCalls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rawMaterialBytesConsidered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rawMaterialTokensConsidered": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "rawMaterialTokenizer": {
+          "type": ["string", "null"]
+        },
+        "estimatedContextTokensAvoided": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "contextAvoidanceEstimator": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "version"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "estimatedContextTokensAvoided": {
+                "type": "integer"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "contextAvoidanceEstimator": {
+                "type": "object"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "contextAvoidanceEstimator": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "capabilityInvocations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "invocationId",
+          "toolInvocationId",
+          "toolName",
+          "capabilityId",
+          "capabilityVersion",
+          "bindingMode",
+          "outcome",
+          "durationMs",
+          "inputBytes",
+          "outputBytes",
+          "fallbackToRaw",
+          "fallbackReason",
+          "errorCode"
+        ],
+        "properties": {
+          "invocationId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "toolInvocationId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "toolName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "capabilityId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "capabilityVersion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bindingMode": {
+            "enum": ["local", "remote", "hybrid"]
+          },
+          "outcome": {
+            "enum": ["success", "error"]
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "inputBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "outputBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fallbackToRaw": {
+            "type": "boolean"
+          },
+          "fallbackReason": {
+            "type": ["string", "null"],
+            "minLength": 1
+          },
+          "errorCode": {
+            "type": ["string", "null"],
+            "minLength": 1
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "error"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "errorCode": {
+                  "type": "string"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "errorCode": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "fallbackToRaw": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "fallbackReason": {
+                  "type": "string"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "fallbackReason": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "submissionValid", "diagnosisId", "deterministicFailureReason"],
+      "properties": {
+        "state": {
+          "enum": ["completed", "blocked", "error"]
+        },
+        "submissionValid": {
+          "type": "boolean"
+        },
+        "diagnosisId": {
+          "type": ["string", "null"]
+        },
+        "deterministicFailureReason": {
+          "type": ["string", "null"],
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "completed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "deterministicFailureReason": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "deterministicFailureReason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "reliability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["errorCount", "retryCount", "fallbackCount", "fallbackToRaw"],
+      "properties": {
+        "errorCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retryCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fallbackCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fallbackToRaw": {
+          "type": "boolean"
+        }
+      }
+    },
+    "rubric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["criteria", "qualityGatePassed"],
+      "properties": {
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "result", "evidence"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^(COR|COM)-[0-9]+$"
+              },
+              "result": {
+                "enum": ["pass", "fail", "not-observed"]
+              },
+              "evidence": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "qualityGatePassed": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

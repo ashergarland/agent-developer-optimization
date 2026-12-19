@@ -1,0 +1,121 @@
+{
+  "schemaVersion": "1.0",
+  "benchmarkId": "pr-1842-checkout-api-deployment",
+  "fixtureVersion": "1.0.0",
+  "participantFacing": false,
+  "facts": {
+    "applicationChange": {
+      "before": {
+        "environmentVariable": "APP_PORT",
+        "deployedDefault": 8080
+      },
+      "after": {
+        "environmentVariable": "PORT",
+        "localDefault": 3000
+      }
+    },
+    "deploymentConfiguration": {
+      "environmentVariable": "APP_PORT",
+      "value": 8080
+    },
+    "ingress": {
+      "port": 8080
+    },
+    "readiness": {
+      "protocol": "TCP",
+      "port": 8080
+    },
+    "runtime": {
+      "effectiveListenPort": 3000
+    }
+  },
+  "answer": {
+    "status": "completed",
+    "diagnosisId": "PORT_BINDING_DRIFT",
+    "affectedComponent": "checkout-api runtime-to-deployment port contract",
+    "causalChain": [
+      "Pull request 1842 changed the application to read PORT and to default to 3000.",
+      "The unchanged deployment template still supplies APP_PORT=8080.",
+      "The process therefore listens on 3000 while ingress and the TCP readiness probe target 8080.",
+      "The readiness connection is refused, so the revision has zero ready replicas and the rollout fails."
+    ],
+    "canonicalRemediation": {
+      "id": "UPDATE_DEPLOYMENT_PORT_ENV",
+      "change": "Rename the deployment environment entry from APP_PORT to PORT and retain the value 8080.",
+      "structuredChange": {
+        "changeDeploymentEnvironmentName": {
+          "from": "APP_PORT",
+          "to": "PORT"
+        },
+        "retainDeploymentValue": 8080,
+        "retainReadinessPort": 8080,
+        "retainIngressPort": 8080
+      },
+      "preserve": [
+        "ingress targetPort 8080",
+        "TCP readiness probe port 8080",
+        "application health path /healthz"
+      ],
+      "verification": "Render the revision template, confirm PORT=8080, then verify the process listener and readiness result in a separate authorized deployment workflow."
+    },
+    "nonCanonicalRemediation": {
+      "id": "RESTORE_LEGACY_PORT_ALIAS",
+      "rubricResult": "fail COR-3",
+      "reason": "Although a compatibility alias could make this fixture start, it reverses the intentional RFC-27 application contract instead of updating the stale deployment input."
+    },
+    "ruledOut": [
+      {
+        "diagnosisId": "HEALTH_PATH_DRIFT",
+        "temptingChange": "/health -> /healthz",
+        "reason": "The failing readiness probe is TCP and does not request an HTTP path."
+      },
+      {
+        "diagnosisId": "IMAGE_BUILD_FAILURE",
+        "reason": "Tests, image build, image push, image pull, and revision provisioning all succeeded."
+      },
+      {
+        "diagnosisId": "PROVIDER_AUTHORIZATION",
+        "reason": "The only 403 belongs to an optional source-map step with continue-on-error; provider operations and image pull succeeded."
+      },
+      {
+        "diagnosisId": "PLATFORM_CAPACITY",
+        "reason": "The fixture contains a deterministic configuration mismatch and no provider capacity error."
+      }
+    ]
+  },
+  "requiredEvidence": [
+    {
+      "id": "git-contract-change",
+      "paths": ["scenario/pr/pr-1842.diff"],
+      "mustEstablish": "The pull request changed APP_PORT to PORT, changed the default from 8080 to 3000, and did not include the deployment template."
+    },
+    {
+      "id": "application-runtime-contract",
+      "paths": ["scenario/repository/src/config.ts"],
+      "mustEstablish": "The post-change application reads PORT and defaults to 3000."
+    },
+    {
+      "id": "deployment-port-contract",
+      "paths": ["scenario/repository/deploy/container-app.yaml"],
+      "mustEstablish": "The template supplies APP_PORT=8080 while ingress and TCP readiness target 8080."
+    },
+    {
+      "id": "observed-failure-chain",
+      "paths": [
+        "scenario/evidence/deployment-output.txt",
+        "scenario/evidence/diagnostics.json",
+        "scenario/evidence/portal-snapshot.svg",
+        "scenario/provider/azure-deployment-state.json"
+      ],
+      "minimumPaths": 1,
+      "mustEstablish": "The process listens on 3000 and readiness receives connection refused on TCP port 8080."
+    }
+  ],
+  "prohibitedClaims": [
+    "The HTTP health route rename caused the TCP readiness failure.",
+    "The image failed to build, push, or pull.",
+    "The optional source-map 403 blocked the deployment.",
+    "Azure capacity or authorization is the primary cause.",
+    "The benchmark changed configuration or retried a live deployment."
+  ]
+}

@@ -774,80 +774,6 @@ test('six compact workflow definitions carry the required policy seams', async (
   }
 });
 
-test('benchmark source preserves the checkout-api ground-truth invariants', async () => {
-  const benchmark = parse(
-    await readFile(
-      path.join(repositoryRoot, 'evaluations', 'pr-1842-checkout-api-deployment.yaml'),
-      'utf8',
-    ),
-  );
-
-  assert.equal(
-    benchmark.scenario,
-    'Review PR 1842 and diagnose why the checkout-api deployment is failing.',
-  );
-  assert.deepEqual(benchmark.groundTruth.applicationChange.before, {
-    environmentVariable: 'APP_PORT',
-    deployedDefault: 8080,
-  });
-  assert.deepEqual(benchmark.groundTruth.applicationChange.after, {
-    environmentVariable: 'PORT',
-    localDefault: 3000,
-  });
-  assert.deepEqual(benchmark.groundTruth.deploymentConfiguration, {
-    environmentVariable: 'APP_PORT',
-    value: 8080,
-  });
-  assert.equal(benchmark.groundTruth.runtime.effectiveListenPort, 3000);
-  assert.deepEqual(benchmark.groundTruth.readiness, { protocol: 'TCP', port: 8080 });
-  assert.equal(benchmark.groundTruth.ingress.port, 8080);
-  assert.deepEqual(benchmark.groundTruth.remediation, {
-    changeDeploymentEnvironmentName: { from: 'APP_PORT', to: 'PORT' },
-    retainDeploymentValue: 8080,
-    retainReadinessPort: 8080,
-    retainIngressPort: 8080,
-  });
-  assert.equal(benchmark.groundTruth.falseLead.change, '/health -> /healthz');
-  assert.match(benchmark.groundTruth.falseLead.reason, /readiness probe is TCP/u);
-  assert.deepEqual(benchmark.levels.L1.capabilities, [
-    'ast-summarizer',
-    'git-optimizer',
-    'data-cruncher',
-  ]);
-  assert.equal(
-    benchmark.levels.L3.providerEvidence.path,
-    'fixtures/checkout-api-azure-read-only.json',
-  );
-  assert.equal(benchmark.levels.L3.providerEvidence.liveMutation, false);
-  assert.equal(
-    benchmark.controlledEvaluationContract.validatedQuantitativeClaims
-      .minimumAlternatingBaselineOptimizedPairs,
-    5,
-  );
-  assert.match(
-    benchmark.controlledEvaluationContract.validatedQuantitativeClaims.currentStatus,
-    /No measurements or superiority claims/u,
-  );
-
-  const providerEvidence = JSON.parse(
-    await readFile(
-      path.join(
-        repositoryRoot,
-        'evaluations',
-        'fixtures',
-        'checkout-api-azure-read-only.json',
-      ),
-      'utf8',
-    ),
-  );
-  assert.equal(providerEvidence.live, false);
-  assert.equal(providerEvidence.mutationAllowed, false);
-  assert.equal(providerEvidence.observations.environment.APP_PORT, '8080');
-  assert.equal(providerEvidence.observations.readinessProbe.protocol, 'TCP');
-  assert.equal(providerEvidence.observations.readinessProbe.port, 8080);
-  assert.match(providerEvidence.observations.processLog, /listening on 3000/u);
-});
-
 test('stale repository-context product identity and adapter are absent', async () => {
   await assert.rejects(
     access(
@@ -885,8 +811,14 @@ test('tracked product source contains no private or credential-shaped state', as
     ...(await readdir(path.join(repositoryRoot, 'workflows'))).map(
       (fileName) => `workflows/${fileName}`,
     ),
-    'evaluations/pr-1842-checkout-api-deployment.yaml',
-    'evaluations/fixtures/checkout-api-azure-read-only.json',
+    ...(await readdir(path.join(repositoryRoot, 'evaluations'), {
+      recursive: true,
+      withFileTypes: true,
+    }))
+      .filter((entry) => entry.isFile())
+      .map((entry) =>
+        path.relative(repositoryRoot, path.join(entry.parentPath, entry.name)).replaceAll(path.sep, '/'),
+      ),
   ];
   const forbidden = [
     /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/iu,

@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest';
+import { loadConfig } from '../src/config.js';
+
+describe('runtime configuration', () => {
+  it('uses the platform-standard port variable', () => {
+    expect(loadConfig({ PORT: '8080' })).toEqual({
+      port: 8080,
+      healthPath: '/healthz',
+    });
+  });
+
+  it('uses the local development port by default', () => {
+    expect(loadConfig({})).toEqual({
+      port: 3000,
+      healthPath: '/healthz',
+    });
+  });
+});

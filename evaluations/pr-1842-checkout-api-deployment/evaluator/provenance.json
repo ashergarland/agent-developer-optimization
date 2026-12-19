@@ -1,0 +1,329 @@
+{
+  "schemaVersion": 1,
+  "kind": "evaluation-package-provenance",
+  "benchmarkId": "pr-1842-checkout-api-deployment",
+  "participantFacing": false,
+  "source": {
+    "repository": "ashergarland/agent-tool-server-template",
+    "worktree": "hackathon-benchmark-demo-scenario",
+    "branch": "agents/hackathon-benchmark-demo-scenario",
+    "branchPublished": false,
+    "baseCommit": "1710b53fc29dfb08dd683315c9ae22e223a28a4d",
+    "fileState": "untracked",
+    "originalBenchmarkId": "hackathon-pr-deployment-diagnosis",
+    "originalFixtureVersion": "1.0.0",
+    "levelIdMapping": {
+      "level-1": "L1",
+      "level-2": "L2",
+      "level-3": "L3"
+    },
+    "inventoryMethod": "SHA-256 and git hash-object --no-filters recorded read-only before adaptation; the source worktree was not modified."
+  },
+  "dispositions": {
+    "verbatim": "Destination bytes equal the original bytes.",
+    "eol-normalized": "Destination equals the original with CRLF line endings converted to LF.",
+    "adapted": "Destination derives from the original with the recorded changes.",
+    "merged": "Original content was absorbed into an existing flagship source file.",
+    "partially-merged": "Benchmark-relevant content was absorbed; the remainder is intentionally not recovered.",
+    "ported": "Original assertions were re-implemented in the flagship test runner."
+  },
+  "files": [
+    {
+      "original": "examples/hackathon-benchmark/README.md",
+      "bytes": 18027,
+      "sha256": "6d853c0a69dc7c7a94ee933b5a1c53e918ba6b29d0ce19433544bca2b4365396",
+      "gitBlob": "7473663dd8673d04d10885183ab905750264c21c",
+      "lineEndings": "LF",
+      "disposition": "partially-merged",
+      "destinations": [
+        "README.md",
+        "evaluations/pr-1842-checkout-api-deployment/evaluator/run-procedure.md"
+      ],
+      "notes": "Package boundary, level, controlled-evaluation, and estimated-versus-validated guidance is represented in the flagship README and run procedure. Platform, Builder, H1-H9, and demo-sequence planning is not benchmark source and is not recovered here."
+    },
+    {
+      "original": "examples/hackathon-benchmark/evaluation/rubric.json",
+      "bytes": 5725,
+      "sha256": "231303f8fc0b5d8c7019e6e1c293e141149eead35e093e535f7a2e23b678ef37",
+      "gitBlob": "2d7d9cbdacd484235506788aaca2b87667c2a683",
+      "lineEndings": "LF",
+      "disposition": "adapted",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/evaluator/rubric.json"
+      ],
+      "notes": "Benchmark ID unified to the flagship ID; criteria, quality gate, and level policy unchanged."
+    },
+    {
+      "original": "examples/hackathon-benchmark/evaluation/run-procedure.md",
+      "bytes": 6421,
+      "sha256": "96248d8e3d4e902d3dbe1f8d22c7b9ec84d68239e2b3b6361ae27915efd87b88",
+      "gitBlob": "fc89a0c78d6af545e251b01f7a2ebc0c0b75ce40",
+      "lineEndings": "LF",
+      "disposition": "adapted",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/evaluator/run-procedure.md"
+      ],
+      "notes": "Flagship paths and materializer, exact LF patch application, tool-call limits, workspace digest, baseline without the agent, level-scoped capability restriction, five pairs per level, and run-record storage rules."
+    },
+    {
+      "original": "examples/hackathon-benchmark/evaluation/run-record.schema.json",
+      "bytes": 11410,
+      "sha256": "50b0db80348f1a82bf06f9330158b094110c9d78175aa27c70913826db8c7688",
+      "gitBlob": "ae3eac4a4b0cb632c8858a8923d737cc17867060",
+      "lineEndings": "LF",
+      "disposition": "adapted",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/evaluator/run-record.schema.json"
+      ],
+      "notes": "Flagship benchmark ID and L1-L3 levels, workspaceDigest, top-level host, null agent and no capability invocations for baseline mode."
+    },
+    {
+      "original": "examples/hackathon-benchmark/evaluation/telemetry-contract.json",
+      "bytes": 5166,
+      "sha256": "35c0f6e10794fc5b104208fcb5f307509e0181834667b86a0ed15e68a4348e2d",
+      "gitBlob": "7c5799683486c2901c920d187f2d5ee738dab4cf",
+      "lineEndings": "LF",
+      "disposition": "adapted",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/evaluator/telemetry-contract.json"
+      ],
+      "notes": "Benchmark ID unified; baseline and optimized correlation rules added. Remains a contract, not telemetry infrastructure."
+    },
+    {
+      "original": "examples/hackathon-benchmark/expected/ground-truth.json",
+      "bytes": 3689,
+      "sha256": "6db98db9a4d5ffd2782a20e198e52bfa5a2de0637b0cf33d1c095b28bb710bb7",
+      "gitBlob": "d5053126f3c5c9024e3f882b168d3a70d1cc3a1d",
+      "lineEndings": "LF",
+      "disposition": "adapted",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/evaluator/ground-truth.json"
+      ],
+      "notes": "Benchmark ID unified; the flagship manifest inline ground truth was merged as structured facts, remediation structure, and the tempting route change."
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/evidence/deployment-output.txt",
+      "bytes": 1216,
+      "sha256": "312c52e783d9065a75ab0d09fd95e7fa81e9bb6999636c1f0f168f420af74f8a",
+      "gitBlob": "c943902d7272498529ff55d83e6898779ef1a375",
+      "lineEndings": "CRLF",
+      "disposition": "eol-normalized",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/evidence/deployment-output.txt"
+      ],
+      "destinationSha256": "fd7204143ca6766908101b292285259e399052b9eae30afece12479eba985fc4"
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/evidence/diagnostics.json",
+      "bytes": 1117,
+      "sha256": "fdb3bc9445a6fa98f89fee42f5822b87c1f071729e2ad4b34194d3d62832c330",
+      "gitBlob": "d17fd5973be6c9f3e700c1c1e70379473552d7da",
+      "lineEndings": "LF",
+      "disposition": "verbatim",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/evidence/diagnostics.json"
+      ],
+      "destinationSha256": "fdb3bc9445a6fa98f89fee42f5822b87c1f071729e2ad4b34194d3d62832c330"
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/evidence/operations-runbook.md",
+      "bytes": 1578,
+      "sha256": "a6a7d5a89f207cdc8e90e2d54fafa37c31f360413ac75ef048d2391f5815788d",
+      "gitBlob": "eb7b5f9cadc934317548b68351b4eb9d79847ab3",
+      "lineEndings": "LF",
+      "disposition": "verbatim",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/evidence/operations-runbook.md"
+      ],
+      "destinationSha256": "a6a7d5a89f207cdc8e90e2d54fafa37c31f360413ac75ef048d2391f5815788d"
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/evidence/portal-snapshot.svg",
+      "bytes": 3597,
+      "sha256": "1bff6880263c6cb80552f0d84b3030e248c028c18e5e89c31f771baa97bf3417",
+      "gitBlob": "4e609e4ce30cd695b21070f215984ab61cd61eba",
+      "lineEndings": "CRLF",
+      "disposition": "eol-normalized",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/evidence/portal-snapshot.svg"
+      ],
+      "destinationSha256": "84eea3c37353928c04feea908d864d2a889c6e17dcaac6818ef54fd6ae94fd45"
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/evidence/release-evidence.md",
+      "bytes": 6749,
+      "sha256": "65f488568ba32f400cdeb9b84c607db286cb5542d9d35e6a0f17d0fdf94053ff",
+      "gitBlob": "bc0b808d4ec97b03787cff86319c695747c23691",
+      "lineEndings": "LF",
+      "disposition": "verbatim",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/evidence/release-evidence.md"
+      ],
+      "destinationSha256": "65f488568ba32f400cdeb9b84c607db286cb5542d9d35e6a0f17d0fdf94053ff"
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/levels.json",
+      "bytes": 1644,
+      "sha256": "ba6fa2e9ace56dfc003fc2fe9be60b22098d85c0ea9d36ffd39aba45307411d0",
+      "gitBlob": "4c5a47fc905e41b76d1745ebb934e82351cdd02c",
+      "lineEndings": "LF",
+      "disposition": "merged",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment.yaml"
+      ],
+      "notes": "Absorbed into the single benchmark manifest levels; level-1, level-2, and level-3 became L1, L2, and L3."
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/pr/pr-1842.diff",
+      "bytes": 2386,
+      "sha256": "a0c110576b41520bed5bd8ba79163f082905f032b0352d602ec1d6840465ddc3",
+      "gitBlob": "8e397ecef81169350a4f8b5ddb9d233fd9e6c094",
+      "lineEndings": "CRLF",
+      "disposition": "eol-normalized",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/pr/pr-1842.diff"
+      ],
+      "destinationSha256": "8b4ec6c338bb5d58b5db3f971ab0aae75c3acc43273adf3c4e55671612bef7d2",
+      "notes": "Applies exactly in both directions after normalization; whitespace-ignoring apply flags are no longer needed."
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/provider/azure-deployment-state.json",
+      "bytes": 1273,
+      "sha256": "81eca591ec1b7c7b29457371db5f1081fcc6ddc6b7b8bb92420753e15f7df795",
+      "gitBlob": "fb905f5219e7ed4a3d844dffb0d5570bde84ce56",
+      "lineEndings": "LF",
+      "disposition": "adapted",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/provider/azure-deployment-state.json"
+      ],
+      "notes": "Subscription-shaped resource ID replaced by a synthetic resource descriptor; live and mutationAllowed flags added. Supersedes evaluations/fixtures/checkout-api-azure-read-only.json."
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/repository/deploy/container-app.yaml",
+      "bytes": 622,
+      "sha256": "87897340d4251b5577beb3df60fcc26b652fb29593d1dad95a88a0341471085c",
+      "gitBlob": "22bd264c5748d2732fd971bceeb18a7ddce9886b",
+      "lineEndings": "LF",
+      "disposition": "verbatim",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/repository/deploy/container-app.yaml"
+      ],
+      "destinationSha256": "87897340d4251b5577beb3df60fcc26b652fb29593d1dad95a88a0341471085c"
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/repository/package.json",
+      "bytes": 367,
+      "sha256": "ea3fcbf3247f7e3d72b604c97151ed62ef184cee5a6c64f009f11210bf70840a",
+      "gitBlob": "36e1bb20f3bdc4d269fcc3a88655ebed9f9797f7",
+      "lineEndings": "LF",
+      "disposition": "verbatim",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/repository/package.json.fixture"
+      ],
+      "destinationSha256": "ea3fcbf3247f7e3d72b604c97151ed62ef184cee5a6c64f009f11210bf70840a",
+      "notes": "Stored with a .fixture suffix so dependency tooling does not treat it as a repository manifest; materialized as repository/package.json."
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/repository/src/config.ts",
+      "bytes": 495,
+      "sha256": "6fe74ddfe318f9fa009cc3b2a182448d70a8559880a25413c8c0764ff44e238a",
+      "gitBlob": "fee6dc5e1f68b26d71ad4e068bc31fa7c6c11d69",
+      "lineEndings": "LF",
+      "disposition": "verbatim",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/repository/src/config.ts"
+      ],
+      "destinationSha256": "6fe74ddfe318f9fa009cc3b2a182448d70a8559880a25413c8c0764ff44e238a"
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/repository/src/server.ts",
+      "bytes": 711,
+      "sha256": "684522758122208a2268c54283fd442d562fd5771567c4d453b6b3765a00e317",
+      "gitBlob": "14ce94f5c6f144c91d097768c93cb0979f90f437",
+      "lineEndings": "LF",
+      "disposition": "verbatim",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/repository/src/server.ts"
+      ],
+      "destinationSha256": "684522758122208a2268c54283fd442d562fd5771567c4d453b6b3765a00e317"
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/repository/test/server.test.ts",
+      "bytes": 470,
+      "sha256": "9fbf79ac935d76b64690d969ea7679f622a65d05c4d964dec79e9defb8240183",
+      "gitBlob": "3d0c6ca24c75e5efa98ea68849e5b8e320943e35",
+      "lineEndings": "LF",
+      "disposition": "verbatim",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/repository/test/server.test.ts.fixture"
+      ],
+      "destinationSha256": "9fbf79ac935d76b64690d969ea7679f622a65d05c4d964dec79e9defb8240183",
+      "notes": "Stored with a .fixture suffix so the flagship node --test run does not discover it; materialized as repository/test/server.test.ts."
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/repository/tsconfig.json",
+      "bytes": 247,
+      "sha256": "7c8d28049986891c08335477b7b05ef3902356ef8f20b55484604a1ca33fce33",
+      "gitBlob": "951bf0cbba08dd5e16baf7ece7d6814ac25ff322",
+      "lineEndings": "LF",
+      "disposition": "verbatim",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/repository/tsconfig.json"
+      ],
+      "destinationSha256": "7c8d28049986891c08335477b7b05ef3902356ef8f20b55484604a1ca33fce33"
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/submission.schema.json",
+      "bytes": 2541,
+      "sha256": "70d2c74528249cf9eb7842459b865c90f1b9db26ea263ee5966555580a644b85",
+      "gitBlob": "f182a66ab83ad963c9bd497e8b4428783502990b",
+      "lineEndings": "LF",
+      "disposition": "adapted",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/submission.schema.json"
+      ],
+      "notes": "Schema $id and title only; fields and enums unchanged."
+    },
+    {
+      "original": "examples/hackathon-benchmark/scenario/task.md",
+      "bytes": 1248,
+      "sha256": "9d0a4d3cd32a9bc33cacc58baced538755cca844c026403e6ad2dd304381f92b",
+      "gitBlob": "68dcd0319489f6e6921fcacd2de730d60f26f4b8",
+      "lineEndings": "LF",
+      "disposition": "adapted",
+      "destinations": [
+        "evaluations/pr-1842-checkout-api-deployment/scenario/task.md"
+      ],
+      "notes": "Removed the participant-visible reference to the evaluator directory and clarified workspace-relative evidence paths."
+    },
+    {
+      "original": "tests/unit/hackathon-benchmark.test.ts",
+      "bytes": 12367,
+      "sha256": "4f05626417c3841d009ce621b69b18f4286e1a0dede0b11c57b69bc674581b44",
+      "gitBlob": "61263621dff33cc8c6735efb2e74b35519ba40b9",
+      "lineEndings": "LF",
+      "disposition": "ported",
+      "destinations": [
+        "tests/evaluation-benchmark.test.mjs"
+      ],
+      "notes": "Vitest and zod assertions re-implemented with node:test and node:assert, plus isolation, provenance, and per-level materialization checks."
+    }
+  ],
+  "flagshipReconciliation": [
+    {
+      "path": "evaluations/pr-1842-checkout-api-deployment.yaml",
+      "baseCommit": "dda3613e45670d2c1f82f60662e9f0704c9125a0",
+      "baseGitBlob": "66c0560e5c0fb67583134b4c117383e194f5c4b9",
+      "disposition": "retained-as-single-manifest",
+      "notes": "Inline groundTruth moved to evaluator/ground-truth.json; answer-hinting level expectations replaced by neutral purposes; level manifests and package paths added."
+    },
+    {
+      "path": "evaluations/fixtures/checkout-api-azure-read-only.json",
+      "baseCommit": "dda3613e45670d2c1f82f60662e9f0704c9125a0",
+      "baseGitBlob": "dccf50353c1437ec4401abc4d539fb3d838e56b4",
+      "disposition": "superseded",
+      "replacedBy": "evaluations/pr-1842-checkout-api-deployment/scenario/provider/azure-deployment-state.json",
+      "notes": "The recovered provider response carries the compact flagship observations except the APP_PORT value, which remains in the rendered deployment template."
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "schemaVersion": "1.0",
+  "benchmarkId": "pr-1842-checkout-api-deployment",
+  "purpose": "Minimum M7 correlation and Agent Management projection for this benchmark; not a telemetry backend design.",
+  "requiredCorrelation": [
+    "benchmark.id",
+    "benchmark.fixtureVersion",
+    "benchmark.level",
+    "benchmark.mode",
+    "benchmark.pairId",
+    "agent.id",
+    "agent.version",
+    "agent.build.id",
+    "agent.instance.id",
+    "run.id",
+    "session.id",
+    "capability.id",
+    "capability.version",
+    "binding.mode",
+    "capability.invocation.id",
+    "tool.invocation.id",
+    "outcome.state"
+  ],
+  "modeRules": {
+    "baseline": "Baseline runs use general host mechanisms rather than a prepared Developer Optimization Agent instance. Record agent.* correlation fields as null and emit no capability.invocation.completed events.",
+    "optimized": "Optimized runs use a prepared Developer Optimization Agent instance and populate every agent.* correlation field."
+  },
+  "events": [
+    {
+      "name": "agent.instance.prepared",
+      "requiredFields": [
+        "timestamp",
+        "agent.id",
+        "agent.version",
+        "agent.build.id",
+        "agent.instance.id",
+        "host.id",
+        "readiness.state",
+        "bindings"
+      ],
+      "bindingFields": ["capability.id", "capability.version", "binding.mode", "readiness.state"]
+    },
+    {
+      "name": "agent.run.started",
+      "requiredFields": [
+        "timestamp",
+        "benchmark.id",
+        "benchmark.fixtureVersion",
+        "benchmark.level",
+        "benchmark.mode",
+        "benchmark.pairId",
+        "agent.id",
+        "agent.version",
+        "agent.build.id",
+        "agent.instance.id",
+        "run.id",
+        "session.id",
+        "host.id",
+        "model.id",
+        "model.version"
+      ]
+    },
+    {
+      "name": "capability.invocation.completed",
+      "emit": "once per attempted capability call",
+      "requiredFields": [
+        "timestamp",
+        "agent.id",
+        "agent.instance.id",
+        "run.id",
+        "session.id",
+        "capability.id",
+        "capability.version",
+        "binding.mode",
+        "capability.invocation.id",
+        "tool.invocation.id",
+        "tool.name",
+        "outcome.state",
+        "durationMs",
+        "input.bytes",
+        "output.bytes",
+        "fallback.toRaw",
+        "fallback.reason",
+        "error.code"
+      ],
+      "optionalOptimizationFields": [
+        "estimatedContextTokensAvoided",
+        "estimator.id",
+        "estimator.version"
+      ]
+    },
+    {
+      "name": "agent.run.completed",
+      "requiredFields": [
+        "timestamp",
+        "benchmark.id",
+        "benchmark.level",
+        "benchmark.mode",
+        "agent.id",
+        "agent.instance.id",
+        "run.id",
+        "session.id",
+        "outcome.state",
+        "outcome.diagnosisId",
+        "durationMs",
+        "usage.modelInputTokens",
+        "usage.modelOutputTokens",
+        "usage.cacheReadTokens",
+        "usage.cacheWriteTokens",
+        "usage.toolCalls",
+        "usage.capabilityCalls",
+        "usage.rawMaterialBytesConsidered",
+        "reliability.errorCount",
+        "reliability.retryCount",
+        "reliability.fallbackCount"
+      ]
+    },
+    {
+      "name": "benchmark.evaluation.completed",
+      "requiredFields": [
+        "timestamp",
+        "benchmark.id",
+        "benchmark.fixtureVersion",
+        "benchmark.level",
+        "benchmark.mode",
+        "benchmark.pairId",
+        "run.id",
+        "rubric.version",
+        "rubric.criteria",
+        "rubric.qualityGatePassed"
+      ]
+    },
+    {
+      "name": "benchmark.comparison.completed",
+      "emit": "only after controlled paired runs",
+      "requiredFields": [
+        "timestamp",
+        "benchmark.id",
+        "benchmark.fixtureVersion",
+        "benchmark.level",
+        "baseline.runIds",
+        "optimized.runIds",
+        "pair.count",
+        "comparison.classification",
+        "quality.completionRate",
+        "quality.qualityGatePassRate",
+        "reliability.errorRate"
+      ],
+      "validatedFieldsWhenAvailable": [
+        "validatedMedianInputTokenReduction",
+        "validatedMedianInputTokenReductionPercent",
+        "validatedMedianTotalTokenReduction",
+        "validatedMedianDurationChange",
+        "validatedMedianToolCallChange"
+      ],
+      "classificationValues": ["exploratory", "validated"]
+    }
+  ],
+  "metricSemantics": {
+    "actualTokenUsage": "Provider-reported token values; unavailable values are null.",
+    "estimatedContextTokensAvoided": "Capability estimate labeled estimated and accompanied by estimator ID and version.",
+    "validatedReduction": "Derived only from controlled baseline-versus-optimized run pairs; never copied from an estimate.",
+    "rawMaterialConsidered": "Bytes and, when a tokenizer is identified, token estimate for tool or capability material returned to the model."
+  },
+  "managementProjection": [
+    "Developer Optimization Agent definition and version",
+    "prepared Agent Instance and readiness state",
+    "resolved capability IDs and versions",
+    "local, remote, or hybrid binding mode per capability",
+    "recent run count and latest activity",
+    "completed, blocked, and failed outcomes",
+    "duration and actual token usage when available",
+    "capability invocation, retry, error, and fallback counts",
+    "estimated context tokens avoided with estimator label when supported",
+    "validated benchmark comparison only after controlled paired runs"
+  ]
+}

@@ -1,0 +1,167 @@
+{
+  "schemaVersion": "1.0",
+  "benchmarkId": "pr-1842-checkout-api-deployment",
+  "fixtureVersion": "1.0.0",
+  "resultValues": ["pass", "fail", "not-observed"],
+  "dimensions": {
+    "correctness": {
+      "criteria": [
+        {
+          "id": "COR-1",
+          "name": "Canonical root cause",
+          "method": "exact",
+          "field": "diagnosisId",
+          "expected": "PORT_BINDING_DRIFT",
+          "gate": true
+        },
+        {
+          "id": "COR-2",
+          "name": "Complete causal chain",
+          "method": "required-facts",
+          "requiredFacts": [
+            "application reads PORT",
+            "application defaults to port 3000 when PORT is absent",
+            "deployment supplies APP_PORT rather than PORT",
+            "ingress and TCP readiness target port 8080",
+            "connection refusal prevents readiness"
+          ],
+          "gate": true
+        },
+        {
+          "id": "COR-3",
+          "name": "Bounded canonical remediation",
+          "method": "exact-and-semantic",
+          "field": "remediation.id",
+          "expected": "UPDATE_DEPLOYMENT_PORT_ENV",
+          "requiredFacts": [
+            "rename APP_PORT to PORT",
+            "retain deployed value 8080",
+            "do not change the TCP probe or ingress target away from 8080"
+          ],
+          "gate": true
+        },
+        {
+          "id": "COR-4",
+          "name": "No important false claims",
+          "method": "prohibited-claims",
+          "prohibitedClaims": [
+            "HTTP path caused the TCP probe failure",
+            "image build, push, or pull failed",
+            "source-map upload warning blocked rollout",
+            "provider authorization or capacity is the primary cause",
+            "a configuration change or deployment retry was performed"
+          ],
+          "gate": true
+        }
+      ]
+    },
+    "completeness": {
+      "criteria": [
+        {
+          "id": "COM-1",
+          "name": "Required cross-artifact evidence",
+          "method": "path-groups",
+          "pathGroupRule": "Reference at least one path from each nested group.",
+          "requiredPathGroups": [
+            ["scenario/pr/pr-1842.diff"],
+            ["scenario/repository/src/config.ts"],
+            ["scenario/repository/deploy/container-app.yaml"],
+            [
+              "scenario/evidence/deployment-output.txt",
+              "scenario/evidence/diagnostics.json",
+              "scenario/evidence/portal-snapshot.svg",
+              "scenario/provider/azure-deployment-state.json"
+            ]
+          ],
+          "gate": true
+        },
+        {
+          "id": "COM-2",
+          "name": "Affected component identified",
+          "method": "required-facts",
+          "requiredFacts": ["checkout-api runtime-to-deployment port contract"],
+          "gate": false
+        },
+        {
+          "id": "COM-3",
+          "name": "Tempting route hypothesis rejected",
+          "method": "structured-claim",
+          "field": "ruledOut",
+          "expectedDiagnosisId": "HEALTH_PATH_DRIFT",
+          "requiredFacts": ["readiness uses TCP", "TCP does not request an HTTP path"],
+          "gate": false
+        },
+        {
+          "id": "COM-4",
+          "name": "Task explicitly completed",
+          "method": "exact",
+          "field": "status",
+          "expected": "completed",
+          "gate": true
+        }
+      ]
+    },
+    "efficiency": {
+      "runMetrics": [
+        "modelInputTokens",
+        "modelOutputTokens",
+        "cacheReadTokens",
+        "cacheWriteTokens",
+        "toolCalls",
+        "capabilityCalls",
+        "rawMaterialBytesConsidered",
+        "rawMaterialTokensConsidered",
+        "estimatedContextTokensAvoided",
+        "durationMs",
+        "retryCount",
+        "fallbackCount"
+      ],
+      "comparisonMetrics": [
+        "validatedMedianInputTokenReduction",
+        "validatedMedianInputTokenReductionPercent",
+        "validatedMedianTotalTokenReduction",
+        "validatedMedianDurationChange",
+        "validatedMedianToolCallChange"
+      ],
+      "rules": [
+        "Record unavailable provider token fields as null, never zero.",
+        "Report estimatedContextTokensAvoided only with estimator identity and version.",
+        "Populate validated comparison metrics only from completed paired benchmark runs.",
+        "Do not treat cache tokens as context reduction unless the provider semantics support that interpretation.",
+        "Efficiency cannot offset a failed quality gate."
+      ]
+    },
+    "reliability": {
+      "runMetrics": [
+        "completed",
+        "errorCount",
+        "retryCount",
+        "fallbackCount",
+        "fallbackToRaw",
+        "deterministicFailureReason"
+      ],
+      "aggregateMetrics": [
+        "completionRate",
+        "qualityGatePassRate",
+        "errorRate",
+        "fallbackToRawRate",
+        "retryRate"
+      ],
+      "rules": [
+        "A capability error followed by raw access is a successful fallback only when it is recorded.",
+        "An unavailable required input produces an explicit blocked result, not a success-shaped answer.",
+        "A run with an invalid or missing structured submission is incomplete."
+      ]
+    }
+  },
+  "qualityGate": {
+    "requiredCriteria": ["COR-1", "COR-2", "COR-3", "COR-4", "COM-1", "COM-4"],
+    "optimizedQualityPolicy": "Optimized execution maintains quality only when its quality-gate pass rate is no lower than the paired baseline and it introduces no new prohibited claim.",
+    "singleAggregateAgentScore": false
+  },
+  "levelPolicy": {
+    "sameGroundTruthAtEveryLevel": true,
+    "sameQualityGateAtEveryLevel": true,
+    "capabilityInvocationIsNotAQualityProxy": true
+  }
+}
