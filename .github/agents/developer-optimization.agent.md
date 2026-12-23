@@ -5,7 +5,7 @@ tools: ["ast-summarizer/*","azure/*","data-cruncher/*","doc-rag/*","document-opt
 target: vscode
 ---
 
-<!-- agent.lock sha256:4f60844ddaf3600c1d42d35f00a6e1f7fac7c7d857912783cbbfbe3af00ce761 -->
+<!-- agent.lock sha256:9330db9d9b15926ee36db0cf632dbd178ce32eb667b1999782403c2b68505609 -->
 
 # Agent Instructions
 

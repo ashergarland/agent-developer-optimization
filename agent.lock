@@ -11,7 +11,7 @@
         "schemaVersion": 2
       }
     ],
-    "registrySchemaVersion": "1.1.0",
+    "registrySchemaVersion": "1.2.0",
     "schemaVersion": 1
   },
   "capabilities": [
@@ -21,6 +21,13 @@
         "id": "npm-package",
         "identifier": "@agent-tool-platform/ast-summarizer",
         "kind": "npm",
+        "localExecution": {
+          "bin": "agent-tool-ast-summarizer",
+          "integrity": "sha512-KLP86c/Ylp+oqCTVHuZdHwql2GX4Xfai59UEXUjWrFpzq/l1vMlMPWz44jFgXNaavAmiVl07y73oplVwnKXRxw==",
+          "kind": "node-package-bin",
+          "lifecycleScripts": "forbidden",
+          "schemaVersion": 1
+        },
         "reference": "v0.1.1",
         "sourceRevision": "93bffa78d3fbbb4d835a8da55f33af68e48ec8cd",
         "version": "0.1.1"
@@ -44,7 +51,7 @@
         "id": "local-package",
         "source": "registry-curated"
       },
-      "registryEntryDigest": "sha256:7e96ae1159fbe1faa039c432901b711f8e702abac6a1550866576157c9147f1c",
+      "registryEntryDigest": "sha256:9586fd39c0f948d2f693c64500f2401e8fe09b772ad31476d0c53ea071022065",
       "requestedVersion": null,
       "requirements": {
         "permissions": [
@@ -104,7 +111,7 @@
         "id": "hosted-read-only",
         "source": "capability-profile-declaration"
       },
-      "registryEntryDigest": "sha256:2cc9ed0888d74bd6d590c445d7c7c0b83709f07586436097c27415d6aadd7556",
+      "registryEntryDigest": "sha256:978fc1759008694cf42125958c7f8ed49db3a906bc203995754e3654f2003ca9",
       "requestedVersion": null,
       "requirements": {
         "permissions": [
@@ -161,7 +168,7 @@
         "id": "local-package",
         "source": "capability-profile-declaration"
       },
-      "registryEntryDigest": "sha256:623e9317f527b15744384c1aa11025817abcd17ace7d070953662dc7c4ef95f5",
+      "registryEntryDigest": "sha256:26db430562146fed1f078db15c598bf6178ad104fefd7d9bf5286522950e83d5",
       "requestedVersion": null,
       "requirements": {
         "permissions": [
@@ -212,7 +219,7 @@
         "id": "local-filesystem-package",
         "source": "capability-profile-declaration"
       },
-      "registryEntryDigest": "sha256:71224dd9620775dbf759b72eae618db047746684d9c1c6fa34cd199165c7b9d8",
+      "registryEntryDigest": "sha256:d45416df021f3a9d765fb407a7efa7baf3c5dbe8ff49460779457f1c99aa3d79",
       "requestedVersion": null,
       "requirements": {
         "permissions": [
@@ -262,7 +269,7 @@
         "id": "local-filesystem-package",
         "source": "capability-profile-declaration"
       },
-      "registryEntryDigest": "sha256:a6583d26ef5a5954c06d71c904d1683f99c9b98e27fae99a3315460b4ecde88c",
+      "registryEntryDigest": "sha256:85aab0c62127c5a9d91c8d8e5a4cc63c320e142b04b196fde2152f0b3b0cc293",
       "requestedVersion": null,
       "requirements": {
         "permissions": [
@@ -312,7 +319,7 @@
         "id": "local-package",
         "source": "capability-profile-declaration"
       },
-      "registryEntryDigest": "sha256:f9993b088a3001443ff7acc3be031c32f448ec3f3b18255d1768fa2ba3678023",
+      "registryEntryDigest": "sha256:2edba69fd88e810e897044e5630410c4f4f454f2d45efef54e95fb40df22755e",
       "requestedVersion": null,
       "requirements": {
         "permissions": [
@@ -363,7 +370,7 @@
         "id": "local-package",
         "source": "capability-profile-declaration"
       },
-      "registryEntryDigest": "sha256:79c6f1ffbd6bfd730a52c5db0abfdce399ed66069c2d79a1422513954e8716e1",
+      "registryEntryDigest": "sha256:e723cd25303387145698dd6332bc25c27137cdfe5825c8542073bd6ec4a4a617",
       "requestedVersion": null,
       "requirements": {
         "permissions": [
@@ -388,5 +395,5 @@
     }
   ],
   "kind": "agent-lock",
-  "schemaVersion": 2
+  "schemaVersion": 3
 }
