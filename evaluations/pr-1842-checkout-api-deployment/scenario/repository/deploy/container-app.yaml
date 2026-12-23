@@ -1,0 +1,27 @@
+apiVersion: 2024-03-01
+kind: ContainerApp
+metadata:
+  name: checkout-api
+spec:
+  configuration:
+    ingress:
+      external: true
+      targetPort: 8080
+      transport: auto
+  template:
+    revisionSuffix: pr-1842
+    containers:
+      - name: checkout-api
+        image: registry.invalid/checkout-api:pr-1842
+        env:
+          - name: NODE_ENV
+            value: production
+          - name: APP_PORT
+            value: '8080'
+        probes:
+          - type: Readiness
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            failureThreshold: 3

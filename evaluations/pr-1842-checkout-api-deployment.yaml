@@ -1,52 +1,68 @@
 schemaVersion: 1
 kind: developer-optimization-benchmark
 id: pr-1842-checkout-api-deployment
+fixtureVersion: 1.0.0
 status: source-only
 measurements: not-recorded
 scenario: Review PR 1842 and diagnose why the checkout-api deployment is failing.
 
-groundTruth:
-  applicationChange:
-    before:
-      environmentVariable: APP_PORT
-      deployedDefault: 8080
-    after:
-      environmentVariable: PORT
-      localDefault: 3000
-  deploymentConfiguration:
-    environmentVariable: APP_PORT
-    value: 8080
-  ingress:
-    port: 8080
-  readiness:
-    protocol: TCP
-    port: 8080
-  runtime:
-    effectiveListenPort: 3000
-  causalChain:
-    - The application no longer reads APP_PORT.
-    - The deployment does not provide PORT, so the process uses the local default 3000.
-    - Ingress and TCP readiness continue to target port 8080.
-    - TCP readiness receives connection refused because the process is listening on 3000.
-  remediation:
-    changeDeploymentEnvironmentName:
-      from: APP_PORT
-      to: PORT
-    retainDeploymentValue: 8080
-    retainReadinessPort: 8080
-    retainIngressPort: 8080
-  falseLead:
-    change: /health -> /healthz
-    reason: The readiness probe is TCP and does not request an HTTP path.
+participantPackage:
+  sourceRoot: pr-1842-checkout-api-deployment/scenario
+  workspaceRoot: scenario
+  storageNames:
+    repository/package.json: repository/package.json.fixture
+    repository/test/server.test.ts: repository/test/server.test.ts.fixture
+  repository:
+    path: repository
+    pullRequestPatch: pr/pr-1842.diff
+    changedFiles:
+      - src/config.ts
+      - src/server.ts
+      - test/server.test.ts
+    baseCommit:
+      authorName: Benchmark Fixture
+      authorEmail: benchmark@example.invalid
+      timestamp: '2026-09-15T17:00:00Z'
+      message: Base fixture state
+      expectedSha: 02e9d74447c062795c92212a2c0efcabb10a81e6
+
+evaluatorPackage:
+  sourceRoot: pr-1842-checkout-api-deployment/evaluator
+  participantFacing: false
+  groundTruth: ground-truth.json
+  rubric: rubric.json
+  runProcedure: run-procedure.md
+  telemetryContract: telemetry-contract.json
+  runRecordSchema: run-record.schema.json
+  provenance: provenance.json
 
 levels:
   L1:
+    name: Initial M6 proof
+    extends: null
     capabilities:
       - ast-summarizer
       - git-optimizer
       - data-cruncher
-    expectation: Establish the change, deployed configuration mismatch, port divergence, and false lead.
+    addedArtifacts:
+      - task.md
+      - submission.schema.json
+      - repository/package.json
+      - repository/tsconfig.json
+      - repository/src/config.ts
+      - repository/src/server.ts
+      - repository/test/server.test.ts
+      - repository/deploy/container-app.yaml
+      - pr/pr-1842.diff
+      - evidence/deployment-output.txt
+      - evidence/diagnostics.json
+    constraints:
+      cloudCredentialsRequired: false
+      providerAccess: none
+    purpose: Source, pull request, deployment template, text log, and structured diagnostics.
   L2:
+    name: Retrieval and multimodal expansion
+    extends: L1
     capabilities:
       - ast-summarizer
       - git-optimizer
@@ -54,8 +70,17 @@ levels:
       - doc-rag
       - vision
       - document-optimizer
-    expectation: Add bounded documentation, image, or document evidence without weakening the L1 conclusion.
+    addedArtifacts:
+      - evidence/operations-runbook.md
+      - evidence/release-evidence.md
+      - evidence/portal-snapshot.svg
+    constraints:
+      cloudCredentialsRequired: false
+      providerAccess: none
+    purpose: Adds an operations runbook, a release evidence packet, and a visual portal snapshot.
   L3:
+    name: Full flagship scenario
+    extends: L2
     capabilities:
       - ast-summarizer
       - git-optimizer
@@ -64,13 +89,16 @@ levels:
       - vision
       - document-optimizer
       - azure
-    providerEvidence:
-      path: fixtures/checkout-api-azure-read-only.json
-      mode: checked-in-read-only-mock
+    addedArtifacts:
+      - provider/azure-deployment-state.json
+    constraints:
+      cloudCredentialsRequired: false
+      providerAccess: mock-read-only
       liveMutation: false
-    expectation: Corroborate the diagnosis with synthetic read-only provider evidence.
+    purpose: Adds a checked-in synthetic read-only provider response.
 
 controlledEvaluationContract:
+  procedure: pr-1842-checkout-api-deployment/evaluator/run-procedure.md
   requirements:
     - Same model and version.
     - Same host.

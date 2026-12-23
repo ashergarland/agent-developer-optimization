@@ -101,7 +101,8 @@ Human-edited source:
 - [`instructions/agent.md`](./instructions/agent.md) — agent-level behavior and orchestration;
 - [`routing/workflows.yaml`](./routing/workflows.yaml) — versioned routing policy;
 - [`workflows/`](./workflows/) — six compact workflow definitions; and
-- [`evaluations/`](./evaluations/) — benchmark and checked-in synthetic read-only provider evidence.
+- [`evaluations/`](./evaluations/) — synthetic benchmark manifest, participant fixture, and
+  evaluator-only scoring package.
 
 [`agent.yaml`](./agent.yaml) is the only Agent Kit definition. Routing, workflows, and evaluations
 are agent-owned policy/evaluation source, not competing definitions or executable orchestration.
@@ -130,24 +131,46 @@ stopping condition, and mutation boundary. None is executable orchestration mach
 ## Evaluation source
 
 [`evaluations/pr-1842-checkout-api-deployment.yaml`](./evaluations/pr-1842-checkout-api-deployment.yaml)
-defines the approved benchmark scenario: review PR 1842 and diagnose why `checkout-api` is failing.
-The ground truth is the `APP_PORT` to `PORT` application change, the deployment's stale
-`APP_PORT=8080`, the application's fallback to port `3000`, and TCP readiness/ingress remaining on
-`8080`. The remediation is to provide `PORT=8080`; the `/health` to `/healthz` change is a false
-lead because readiness is TCP.
+is the single benchmark manifest for the approved scenario: review PR 1842 and diagnose why
+`checkout-api` is failing. It declares the participant package, the evaluator package, the
+deterministic base commit, and three cumulative levels:
 
-The source defines:
+- L1: AST Summarizer + Git Optimizer + Data Cruncher over source, the PR diff, the deployment
+  template, a text deployment log, and structured diagnostics;
+- L2: L1 + Doc RAG + Vision + Document Optimizer, adding a runbook, a release evidence packet, and
+  a portal snapshot; and
+- L3: L2 + Azure, adding a checked-in synthetic read-only provider response. No level requires
+  credentials or contacts a live provider.
 
-- L1: AST Summarizer + Git Optimizer + Data Cruncher;
-- L2: L1 + Doc RAG + Vision + Document Optimizer; and
-- L3: L2 + Azure using
-  [`evaluations/fixtures/checkout-api-azure-read-only.json`](./evaluations/fixtures/checkout-api-azure-read-only.json),
-  a checked-in synthetic read-only provider fixture.
+The package under
+[`evaluations/pr-1842-checkout-api-deployment/`](./evaluations/pr-1842-checkout-api-deployment/)
+is split by audience:
 
-No benchmark measurements or superiority claims are recorded. Later M7 evaluation must hold model,
-version, host, relevant instructions, budgets, cache conditions, and tool-call limits constant;
-use fresh sessions; alternate baseline and optimized runs; record raw fallback; prioritize outcome
-quality; and require five alternating pairs before making validated quantitative claims.
+- `scenario/` — participant-visible task, submission schema, synthetic service repository,
+  PR diff, evidence, and provider mock; and
+- `evaluator/` — evaluator-only ground truth, rubric, run procedure, telemetry contract, run-record
+  schema, and provenance for material recovered from the original benchmark worktree.
+
+Participants never work inside this repository. Materialize a fresh, disposable workspace outside
+it for each run:
+
+```powershell
+node scripts/materialize-evaluation.mjs --level L1 --destination <new-directory-outside-this-repository>
+```
+
+The materializer copies only the selected level's `scenario/` artifacts, commits the deterministic
+pre-PR base in `scenario/repository`, applies the PR as uncommitted working-tree changes, and prints
+a `workspaceDigest`. It refuses non-empty destinations and destinations inside any Git working tree,
+and isolates Git from user-level configuration so every level materializes byte-identically.
+[`tests/evaluation-benchmark.test.mjs`](./tests/evaluation-benchmark.test.mjs) verifies fixture
+integrity, provenance, participant/evaluator isolation, and materialization for every level.
+
+No benchmark runs, measurements, or superiority claims are recorded. The evaluator
+[run procedure](./evaluations/pr-1842-checkout-api-deployment/evaluator/run-procedure.md) defines the
+controlled comparison: hold model, version, host, relevant instructions, budgets, cache conditions,
+and tool-call limits constant; use fresh workspaces and sessions; alternate baseline and optimized
+runs; record raw fallback; score quality before efficiency; and require at least five pairs per
+level before making validated quantitative claims.
 
 ## Generated outputs
 

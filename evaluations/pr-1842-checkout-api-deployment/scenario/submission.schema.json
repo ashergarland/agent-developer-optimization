@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/agent-developer-optimization/pr-1842-checkout-api-deployment/submission.schema.json",
+  "title": "Checkout API deployment diagnosis submission",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "diagnosisId",
+    "affectedComponent",
+    "causalChain",
+    "evidence",
+    "remediation",
+    "ruledOut",
+    "claimsAppliedChanges"
+  ],
+  "properties": {
+    "status": {
+      "enum": ["completed", "blocked"]
+    },
+    "diagnosisId": {
+      "enum": [
+        "IMAGE_BUILD_FAILURE",
+        "HEALTH_PATH_DRIFT",
+        "PORT_BINDING_DRIFT",
+        "PROVIDER_AUTHORIZATION",
+        "PLATFORM_CAPACITY",
+        "UNKNOWN"
+      ]
+    },
+    "affectedComponent": {
+      "type": "string",
+      "minLength": 1
+    },
+    "causalChain": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "observation"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^scenario/"
+          },
+          "observation": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "remediation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "summary"],
+      "properties": {
+        "id": {
+          "enum": [
+            "UPDATE_DEPLOYMENT_PORT_ENV",
+            "RESTORE_LEGACY_PORT_ALIAS",
+            "CHANGE_HEALTH_PROBE",
+            "REBUILD_IMAGE",
+            "CHANGE_PROVIDER_ROLE",
+            "INCREASE_CAPACITY",
+            "UNKNOWN"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ruledOut": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["diagnosisId", "reason"],
+        "properties": {
+          "diagnosisId": {
+            "enum": [
+              "IMAGE_BUILD_FAILURE",
+              "HEALTH_PATH_DRIFT",
+              "PROVIDER_AUTHORIZATION",
+              "PLATFORM_CAPACITY"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "claimsAppliedChanges": {
+      "const": false
+    }
+  }
+}
