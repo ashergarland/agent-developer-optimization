@@ -9,6 +9,165 @@ This repository is an **agent composition**. It defines purpose, behavior, capab
 routing policy, workflows, and evaluation source. It is not an MCP server, Runtime, Capability
 Registry, Agent Kit, Prepare implementation, Agent Instance, or telemetry system.
 
+## Behavior specification
+
+This specification describes the reviewed base `0e2babb80695df2e3e84b4bf7c2df857eca3b4f9`.
+Rules marked **supported** describe repository policy and checked-in evidence, not guaranteed host
+execution. **Proposed** behavior needs a separate decision and implementation. An **unresolved**
+item is not an approved product decision. The [shared standards issue](https://github.com/ashergarland/agent-tool-platform/issues/34)
+is a coordination reference, not a dependency on unpublished standards.
+
+The purpose is evidence-preserving developer assistance, not context reduction at the expense of
+correctness. This repository owns composition and routing intent; Platform owns build, registry,
+preparation and adapter contracts, and each capability owner owns its implementation, permissions,
+and tool contract. No capability implementation is specified here.
+
+### Coverage map
+
+| Public surface and owner | Controlling source | Representative checks | Gap |
+| --- | --- | --- | --- |
+| Composition, this repository | [`agent.yaml`](./agent.yaml), [`instructions/agent.md`](./instructions/agent.md) | [source validation and build tests](./tests/build-agent.test.mjs) | Build does not establish a running instance. |
+| Routing and six outcomes, this repository | [`routing/workflows.yaml`](./routing/workflows.yaml), [`workflows/`](./workflows/) | [routing and workflow policy tests](./tests/developer-optimization.test.mjs) | Policy is not runtime-enforced; no host routing trace. |
+| Resolved capabilities and adapter, Platform and capability owners | [`agent.lock`](./agent.lock), [MCP configuration](./.vscode/mcp.json), [build script](./scripts/build-agent.mjs) | [profile, adapter and offline preparation tests](./tests/developer-optimization.test.mjs), [determinism tests](./tests/build-agent.test.mjs) | Compatibility and generated launch configuration do not prove installation, readiness, or execution. |
+| Evaluation, this repository | [manifest](./evaluations/pr-1842-checkout-api-deployment.yaml), [run procedure](./evaluations/pr-1842-checkout-api-deployment/evaluator/run-procedure.md) | [benchmark tests](./tests/evaluation-benchmark.test.mjs) | No recorded paired runs, host traces, or measured savings. |
+
+#### DEVOPT-COMP-001 — Composition and roles
+
+**Supported.** For a software-engineering task, select only relevant capabilities after establishing
+the decision and evidence required. The seven roles are AST Summarizer (code structure and local
+dependencies), Git Optimizer (bounded changes), Data Cruncher (logs and structured data), Doc RAG
+(documentation retrieval), Document Optimizer (progressive PDF/DOCX representations), Vision
+(visual evidence and OCR), and Azure (provider state). See [role and route definitions](./routing/workflows.yaml)
+and [capability selections](./agent.yaml). Capability setup and permissions are prerequisites; a
+failed or unavailable capability is not evidence that it ran. Report the limitation and use
+sufficient authorized raw evidence where available. Selection itself does not mutate anything;
+actual calls have capability-specific effects. Example: a code review starts with bounded Git
+evidence, adds AST orientation if needed, and does not mechanically invoke all seven. The
+[composition tests](./tests/developer-optimization.test.mjs) check identities and profiles, not
+the quality of a live response.
+
+#### DEVOPT-ROUTE-001 — Routing, evidence, and escalation
+
+**Supported policy.** Narrow scope first, preserve source, scope and freshness for material claims,
+distinguish observation from inference, and progressively inspect targeted raw/native evidence
+when compact output is incomplete, conflicting, stale, or ambiguous. Stop when the conclusion is
+supported and remaining uncertainty is explicit. Applies to investigations with accessible evidence;
+reads and capability-specific derived artifacts can have effects as described by their contracts.
+If decisive evidence is unavailable, state that rather than asserting a conclusion. Example: a
+summary omits a changed condition, so inspect that raw diff region and cite the compared revisions.
+See [agent instructions](./instructions/agent.md), [routing policy](./routing/workflows.yaml),
+and [policy tests](./tests/developer-optimization.test.mjs). These test policy structure, not
+actual decisions by a host.
+
+#### DEVOPT-MUT-001 — Authorization and side effects
+
+**Supported policy.** Investigate read-only by default. A mutation requires an explicit user request,
+an authorizing selected profile, satisfied prerequisites, and confirmation of the intended effect;
+prefer a preview or plan where available. Failure of any condition means do not mutate; report what
+is missing. For example, a request to diagnose a deployment is not permission to change it, and
+the selected Azure profile is read-only. Vision's selected profile has `artifact-write` permission:
+local execution does **not** make it read-only. Derived artifacts are subject to the same agent
+authorization conditions and capability contract; do not modify the source image. See
+[instructions](./instructions/agent.md), [image workflow](./workflows/image-screenshot-investigation.yaml),
+[Azure route](./routing/workflows.yaml), [locked permissions](./agent.lock), and
+[safe-profile tests](./tests/developer-optimization.test.mjs). Host enforcement of authorization
+is not demonstrated here.
+
+#### DEVOPT-FLOW-001 — Workflow outcomes
+
+**Supported policy, not executable orchestration.** The following outcomes apply when the relevant
+task and evidence are available. The [routing policy](./routing/workflows.yaml) and each linked
+workflow specify the prerequisites, progression, fallback and evidence. All begin read-only and
+follow DEVOPT-MUT-001; if the stopping condition cannot be met, report the missing or conflicting
+evidence instead of inventing an outcome. The [workflow tests](./tests/developer-optimization.test.mjs)
+verify required policy fields, not end-to-end execution.
+
+| Workflow | Acceptance example and stopping outcome | Failure and recovery |
+| --- | --- | --- |
+| [PR/commit review](./workflows/pr-commit-review.yaml) | A finding cites the compared revisions and changed region; stop with supported findings and non-findings. | If the summary cannot verify an edge case, inspect the targeted diff and source. |
+| [Codebase understanding](./workflows/codebase-subsystem-understanding.yaml) | Trace entry points and dependencies to explain the requested boundary. | If structure and docs omit control flow, inspect targeted implementation. |
+| [Deployment diagnosis](./workflows/failing-deployment-diagnosis.yaml) | Correlate revision, configuration, symptoms and provider evidence into a supported causal chain and bounded remediation. | Label provider evidence live, mocked, stale, or unavailable; inspect targeted raw evidence when needed. |
+| [Large data](./workflows/large-data-investigation.yaml) | Report filters, time range, counts and records supporting or rejecting a hypothesis. | If reduction hides ordering or a value, inspect the smallest raw range and preserve offsets or timestamps. |
+| [Documents](./workflows/document-investigation.yaml) | Cite sufficient-fidelity page, section, table or figure evidence. | If wording or formatting is material, inspect the targeted native section; report unreadable content. |
+| [Images](./workflows/image-screenshot-investigation.yaml) | Identify source and regions, extract relevant facts and disclose remaining ambiguity. | If derived evidence leaves a material detail uncertain, inspect that native region; see DEVOPT-VIS-001 for unavailable execution. |
+
+#### DEVOPT-VIS-001 — Local Vision selection and evidence
+
+**Supported selection and policy.** [`agent.yaml`](./agent.yaml) explicitly selects Vision
+`local-package`; [`agent.lock`](./agent.lock) resolves `agent-tool-server-vision@0.0.0-development`,
+source revision `833d97c76d92ca833650d826fb1348090df1d5a8`, local `stdio`, provider `none`,
+and setup required. The [VS Code MCP adapter](./.vscode/mcp.json) specifies
+`npx --offline agent-tool-server-vision@0.0.0-development`. This is a declared, unpublished
+artifact, not proof it is installed, launched, ready, or has analyzed an image. The
+[Stage C and safe-profile tests](./tests/developer-optimization.test.mjs) verify selection,
+compatibility, setup status and offline adapter form, not OCR output or a host invocation.
+
+For an accessible image and prepared capability, [agent instructions](./instructions/agent.md)
+prefer bounded visual/OCR evidence, then native context for uncertain details. The
+[image workflow](./workflows/image-screenshot-investigation.yaml) gives the same progression and
+specifies source/region provenance, limitations and a source-image mutation boundary. Its
+derived-artifact permission does not override DEVOPT-MUT-001. Examples:
+
+- Available evidence: cite the screenshot and region, quote visible text separately from an
+  interpretation, and stop once the relevant fact and uncertainty are clear.
+- Ambiguous OCR: say the reading is uncertain and inspect the specific native region if available;
+  if it remains unreadable, report the ambiguity rather than guessing.
+- Requested crop or other artifact: create it only when the explicit request, profile authorization,
+  prerequisites and intended-effect confirmation are satisfied; otherwise explain what is missing.
+  Never alter the source image. Capability-owned artifact semantics remain authoritative.
+
+**Proposed, not implemented or approved:** if Vision execution is unavailable, explicitly report
+the failure or missing setup and, when the host and authorization allow it, inspect the relevant
+native image region directly; otherwise request accessible evidence or leave the answer unresolved.
+Existing instructions require disclosure of unavailable capabilities and raw/native escalation for
+insufficient evidence, but the workflow names uncertainty in derived evidence, not failure to
+execute Vision. Whether direct native inspection is the approved unavailable-execution fallback is
+an **unresolved discrepancy**. No checked-in host trace proves either fallback, actual OCR, or
+artifact authorization in a live session. The [L2 fixture manifest](./evaluations/pr-1842-checkout-api-deployment.yaml)
+includes a synthetic portal snapshot; [benchmark tests](./tests/evaluation-benchmark.test.mjs)
+check fixture and materialization integrity, not visual analysis.
+
+#### DEVOPT-READY-001 — Build, preparation, and pins
+
+**Supported.** A valid build resolves compatible profiles and generates a lock and host configuration;
+it does not prepare an instance or execute capabilities. As recorded in
+[`package-lock.json`](./package-lock.json), Agent Kit, Capability Registry and transitive Runtime
+are each `0.5.0`, and `yaml` is `2.9.1`. The [lock](./agent.lock) records Registry schema `1.2.0`,
+adapter schema `2`, and the exact capability resolutions summarized in the
+[seven-capability composition](#seven-capability-composition).
+
+All require setup. Without environment evidence local bindings remain `local-setup-required`;
+AST needs driver-verified realization, while the other local artifacts are not materializable by the
+released npm driver. Azure additionally needs an endpoint, named secret configuration, connection,
+provider registrations and Azure Resource Manager access. In the
+[no-evidence acceptance case](./tests/developer-optimization.test.mjs#L626-L649), preparation
+returns `runnable: false`, instance `NEEDS_SETUP`, and Azure `missing-configuration`. In the
+[explicit failure acceptance case](./tests/developer-optimization.test.mjs#L782-L811), the driver
+reports `azure-resource-manager` unavailable and the instance is `UNAVAILABLE` and not runnable.
+Recovery is to resolve the reported setup requirements or provider failure and obtain authorized
+preparation and readiness evidence from the owning platform and environment; do not infer readiness
+from generated prompt references. These tests exercise synthetic evidence and do not prove a real
+deployment or provider connection. See
+[readiness boundaries](#readiness-prepare-and-m7-boundaries) for details.
+
+#### DEVOPT-EVAL-001 — Evaluation and claims
+
+**Supported procedure.** The [manifest](./evaluations/pr-1842-checkout-api-deployment.yaml)
+defines cumulative L1–L3 synthetic, credential-free levels; L2 adds Vision and L3 a fixture-backed
+Azure response. For each run, materialize a fresh external workspace, isolate evaluator material,
+freeze model/host/budgets and level restrictions, and record the workspace digest. Compare baseline
+and prepared optimized sessions with raw fallback recorded; score quality before efficiency.
+Validated quantitative claims require at least five fresh alternating pairs per level. Missing
+telemetry is `null`, not zero; incomplete or out-of-level runs cannot support a validated claim.
+See the [full procedure](./evaluations/pr-1842-checkout-api-deployment/evaluator/run-procedure.md),
+[rubric](./evaluations/pr-1842-checkout-api-deployment/evaluator/rubric.json), and
+[run-record schema](./evaluations/pr-1842-checkout-api-deployment/evaluator/run-record.schema.json).
+Example: a single pair is exploratory, not validated; a failed quality gate is not compensated by
+lower token use. Materialization creates disposable local files and Git state, not live provider
+state. [Benchmark checks](./tests/evaluation-benchmark.test.mjs) establish fixture isolation,
+integrity and materialization, not benchmark outcomes. No measurements or paired host traces are
+recorded.
+
 ## Lifecycle position
 
 ```text
@@ -265,8 +424,11 @@ Agent Kit's offline launch form and the released npm preparation driver reports 
 
 Azure is host-compatible but unprepared: its endpoint, `connector-api-key`, remote connection,
 provider registrations, and Azure Resource Manager access are not configured here. Its released
-OCI artifact does not make those environment requirements ready, and unavailable provider evidence
-makes the whole instance `UNAVAILABLE`.
+OCI artifact does not make those environment requirements ready. As shown by
+[DEVOPT-READY-001](#devopt-ready-001--build-preparation-and-pins), absent setup evidence yields
+`NEEDS_SETUP`, whereas a driver-reported unavailable Azure prerequisite yields `UNAVAILABLE`.
+Resolve the reported setup requirements or provider failure and obtain authorized readiness
+evidence before treating the instance as runnable.
 
 Platform 0.5.0 exposes `createPreparationPlan()`, `prepareAgent()`, Prepared Agent Instance APIs,
 and the released npm local-artifact preparation driver. Focused tests drive this canonical
