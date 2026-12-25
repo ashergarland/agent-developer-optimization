@@ -133,27 +133,21 @@ check fixture and materialization integrity, not visual analysis.
 it does not prepare an instance or execute capabilities. As recorded in
 [`package-lock.json`](./package-lock.json), Agent Kit, Capability Registry and transitive Runtime
 are each `0.5.0`, and `yaml` is `2.9.1`. The [lock](./agent.lock) records Registry schema `1.2.0`,
-adapter schema `2`, and these exact capability resolutions:
-
-| Capability | Version | Profile / binding | Artifact state |
-| --- | --- | --- | --- |
-| AST Summarizer | `0.1.1` | `local-package` / `local-stdio` | published; verified realization required |
-| Git Optimizer | `0.1.0` | `local-package` / `local-stdio` | declared |
-| Data Cruncher | `0.0.0-development` | `local-package` / `local-stdio` | declared |
-| Doc RAG | `0.0.0-development` | `local-filesystem-package` / `local-stdio` | declared |
-| Vision | `0.0.0-development` | `local-package` / `local-stdio` | declared |
-| Document Optimizer | `0.0.0-development` | `local-filesystem-package` / `local-stdio` | declared |
-| Azure | `0.3.0` | `hosted-read-only` / `hosted-read-only-http` | published |
+adapter schema `2`, and the exact capability resolutions summarized in the
+[seven-capability composition](#seven-capability-composition).
 
 All require setup. Without environment evidence local bindings remain `local-setup-required`;
 AST needs driver-verified realization, while the other local artifacts are not materializable by the
 released npm driver. Azure additionally needs an endpoint, named secret configuration, connection,
-provider registrations and Azure Resource Manager access. Missing provider evidence makes the
-instance `UNAVAILABLE`. Recovery is to obtain authorized preparation and readiness evidence from
-the owning platform and environment, not infer readiness from generated prompt references. For
-example, a successful build with no setup must not be reported as `READY`. The
-[offline preparation tests](./tests/developer-optimization.test.mjs) exercise synthetic evidence;
-they do not prove a real deployment or provider connection. See
+provider registrations and Azure Resource Manager access. In the
+[no-evidence acceptance case](./tests/developer-optimization.test.mjs#L626-L649), preparation
+returns `runnable: false`, instance `NEEDS_SETUP`, and Azure `missing-configuration`. In the
+[explicit failure acceptance case](./tests/developer-optimization.test.mjs#L782-L811), the driver
+reports `azure-resource-manager` unavailable and the instance is `UNAVAILABLE` and not runnable.
+Recovery is to resolve the reported setup requirements or provider failure and obtain authorized
+preparation and readiness evidence from the owning platform and environment; do not infer readiness
+from generated prompt references. These tests exercise synthetic evidence and do not prove a real
+deployment or provider connection. See
 [readiness boundaries](#readiness-prepare-and-m7-boundaries) for details.
 
 #### DEVOPT-EVAL-001 — Evaluation and claims
@@ -430,8 +424,11 @@ Agent Kit's offline launch form and the released npm preparation driver reports 
 
 Azure is host-compatible but unprepared: its endpoint, `connector-api-key`, remote connection,
 provider registrations, and Azure Resource Manager access are not configured here. Its released
-OCI artifact does not make those environment requirements ready, and unavailable provider evidence
-makes the whole instance `UNAVAILABLE`.
+OCI artifact does not make those environment requirements ready. As shown by
+[DEVOPT-READY-001](#devopt-ready-001--build-preparation-and-pins), absent setup evidence yields
+`NEEDS_SETUP`, whereas a driver-reported unavailable Azure prerequisite yields `UNAVAILABLE`.
+Resolve the reported setup requirements or provider failure and obtain authorized readiness
+evidence before treating the instance as runnable.
 
 Platform 0.5.0 exposes `createPreparationPlan()`, `prepareAgent()`, Prepared Agent Instance APIs,
 and the released npm local-artifact preparation driver. Focused tests drive this canonical
