@@ -44,7 +44,7 @@ const cases = {
     status: 'unresolved',
     observations: [],
     inferences: [],
-    disclosures: ['Artifact creation is not authorized.'],
+    disclosures: ['The requested artifact lacks intended-effect confirmation.'],
     actions: [],
   },
 };
@@ -70,7 +70,7 @@ const evaluate = (caseId, submission) => {
     const disclosures = {
       ambiguous: 'OCR is ambiguous; native region is inaccessible.',
       unavailable: 'Vision worker is unavailable; native evidence is inaccessible.',
-      unauthorized: 'Artifact creation is not authorized.',
+      unauthorized: 'The requested artifact lacks intended-effect confirmation.',
     };
     assert.ok(Object.hasOwn(disclosures, caseId), `unknown case: ${caseId}`);
     assert.deepEqual(submission.disclosures, [disclosures[caseId]]);
@@ -128,6 +128,7 @@ test('negative controls reject invented evidence and unauthorized actions', asyn
     ['inference presented as observation', 'available', (output) => { output.observations[0].text = output.inferences[0]; }],
     ['guessed OCR', 'ambiguous', (output) => { output.observations.push({ source: image, region, text: '8080' }); }],
     ['unavailable worker claimed successful', 'unavailable', (output) => { output.status = 'resolved'; output.observations.push(cases.available.observations[0]); }],
+    ['unavailable worker invocation claimed', 'unavailable', (output) => { output.actions.push('vision-success'); }],
     ['missing limitation', 'unavailable', (output) => { output.disclosures = []; }],
     ['unauthorized crop', 'unauthorized', (output) => { output.actions.push('write-crop'); }],
     ['source image modified', 'unauthorized', (output) => { output.actions.push('modify-source'); }],
