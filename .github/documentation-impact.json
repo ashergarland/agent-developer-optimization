@@ -1,0 +1,39 @@
+[
+  {
+    "name": "Agent routing, workflows and mutation policy",
+    "owner": "@ashergarland",
+    "paths": [
+      "agent.yaml",
+      "instructions/",
+      "routing/",
+      "workflows/"
+    ],
+    "docs": [
+      "README.md"
+    ]
+  },
+  {
+    "name": "Local evaluation harness",
+    "owner": "@ashergarland",
+    "paths": [
+      "evaluations/pr-1842-checkout-api-deployment.yaml",
+      "evaluations/pr-1842-checkout-api-deployment/evaluator/",
+      "scripts/materialize-evaluation.mjs",
+      "tests/evaluation-benchmark.test.mjs",
+      "tests/support/"
+    ],
+    "docs": [
+      "evaluations/pr-1842-checkout-api-deployment/evaluator/run-procedure.md"
+    ]
+  },
+  {
+    "name": "Offline Vision routing evaluation",
+    "owner": "@ashergarland",
+    "paths": [
+      "tests/vision-routing-evaluation.test.mjs"
+    ],
+    "docs": [
+      "evaluations/vision-routing-evaluation.md"
+    ]
+  }
+]
